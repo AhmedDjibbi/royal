@@ -36,6 +36,9 @@ export const Referral = () => {
         <p className="text-text-muted max-w-xl mx-auto">
           Invite your friends to enjoy the golden coast of Monastir. Give them a special welcome spa session, and earn premium rewards for every stay they book.
         </p>
+        <p className="text-[0.68rem] text-text-dim max-w-xl mx-auto mt-3">
+          Demonstration ambassador programme for this app — not an official Royal Thalassa Monastir promotion.
+        </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
@@ -123,7 +126,7 @@ export const Referral = () => {
                 <h4 className="font-serif text-white font-medium">Friend's Welcome Reward</h4>
               </div>
               <p className="text-xs text-text-muted leading-relaxed">
-                They get a free signature hydrotherapy session at the Royal Elysa Spa & 10% off their first dining experience at L'Agape.
+                They get a welcome thalasso ritual at the Royal Elyssa Thalasso & Spa, the 16,500 m² seawater centre linked to the hotel.
               </p>
             </div>
 

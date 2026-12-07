@@ -74,9 +74,12 @@ export const Feedback = ({ onRequireAuth }) => {
       <div className="text-center mb-12">
         <span className="text-brand text-xs tracking-[0.2em] uppercase font-semibold block mb-3">Accolades & Resolution</span>
         <h2 className="text-4xl font-serif text-white mb-6">Feedback & Reclamations</h2>
-        <p className="text-text-muted max-w-2xl mx-auto text-sm md:text-base leading-relaxed mb-8">
+        <p className="text-text-muted max-w-2xl mx-auto text-sm md:text-base leading-relaxed mb-2">
           We hold our standards to the absolute highest tier. Share your five-star review with future resort guests, 
           or lodge a private complaint ticket if anything during your stay requires administrative maintenance.
+        </p>
+        <p className="text-[0.68rem] text-text-dim max-w-2xl mx-auto mb-8">
+          Reviews and request tickets displayed in this demonstration app are sample data.
         </p>
 
         {/* Tab Selector */}
@@ -143,7 +146,7 @@ export const Feedback = ({ onRequireAuth }) => {
                   onChange={(e) => setReviewCategory(e.target.value)}
                 >
                   <option value="Overall" className="bg-deep text-white">Overall Resort Stay</option>
-                  <option value="Service" className="bg-deep text-white">Butler & Staff Service</option>
+                  <option value="Service" className="bg-deep text-white">Staff & Service</option>
                   <option value="Dining" className="bg-deep text-white">Gastronomy & Dining</option>
                   <option value="Rooms" className="bg-deep text-white">Suites & In-room Luxury</option>
                 </select>
@@ -243,7 +246,7 @@ export const Feedback = ({ onRequireAuth }) => {
                 >
                   <option value="Maintenance" className="bg-deep text-white">Maintenance (Electrical, AC, Hot Tub, Plumbing)</option>
                   <option value="Housekeeping" className="bg-deep text-white">Housekeeping (Towels, Bed Linens, Cleans)</option>
-                  <option value="Rooms" className="bg-deep text-white">Suites (Mini-bar, Butler, Noise)</option>
+                  <option value="Rooms" className="bg-deep text-white">Rooms (Mini-bar, A/C, Noise)</option>
                   <option value="Dining" className="bg-deep text-white">Gastronomy Service issues</option>
                   <option value="Other" className="bg-deep text-white">Other Miscellaneous operational issues</option>
                 </select>
@@ -258,7 +261,7 @@ export const Feedback = ({ onRequireAuth }) => {
                   onChange={(e) => setClaimUrgency(e.target.value)}
                 >
                   <option value="Low" className="bg-deep text-white">Low Priority (No disruption to sleep or health)</option>
-                  <option value="Medium" className="bg-deep text-white">Medium Priority (Slight inconvenience - Balcony tub heating, Mini-bar)</option>
+                  <option value="Medium" className="bg-deep text-white">Medium Priority (Slight inconvenience - A/C, Mini-bar)</option>
                   <option value="High" className="bg-deep text-white">High Priority (Severe disruption - AC rattling, Room locks)</option>
                 </select>
               </div>
@@ -270,7 +273,7 @@ export const Feedback = ({ onRequireAuth }) => {
                   className="w-full bg-[#111A2E]/80 border border-white/10 rounded-md px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-brand transition-colors"
                   rows="4"
                   required
-                  placeholder="Describe precisely the issue and include your Room or Bungalow Suite number..."
+                  placeholder="Describe precisely the issue and include your room or suite number..."
                   value={claimDesc}
                   onChange={(e) => setClaimDesc(e.target.value)}
                 ></textarea>

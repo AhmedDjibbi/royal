@@ -57,7 +57,7 @@ export const Home = ({ setActiveView }) => {
       </div>
 
       <section className="intro-section max-w-7xl mx-auto px-6 md:px-12 py-24 md:py-32">
-        <div className="intro-overline"><span>01</span> THE ROYAL TALASSA EXPERIENCE</div>
+        <div className="intro-overline"><span>01</span> THE ROYAL THALASSA EXPERIENCE</div>
         <div className="intro-grid">
           <h2 className="intro-heading">A little further<br />from the <em>everyday.</em></h2>
           <div className="intro-copy">
@@ -112,7 +112,7 @@ export const Home = ({ setActiveView }) => {
                   <span className="text-brand font-semibold whitespace-nowrap">${room.price}<span className="text-text-muted text-xs font-normal"> / night</span></span>
                 </div>
                 <p className="text-text-muted text-sm mb-4 line-clamp-2">
-                  {room.description || 'Mediterranean luxury suite with panoramic sea views.'}
+                  {room.description || 'A Mediterranean room or suite with a private terrace.'}
                 </p>
                 <div className="flex flex-wrap items-center gap-2 mt-4">
                   {(room.features || ['WiFi', 'Mini Bar', 'Sea View']).slice(0, 3).map((a, j) => (
@@ -131,7 +131,7 @@ export const Home = ({ setActiveView }) => {
         <div className="experience-copy">
           <div className="intro-overline"><span>03</span> MAKE TIME FOR YOU</div>
           <h2>Let the water<br /><em>work its magic.</em></h2>
-          <p>Restore your rhythm at our thalasso centre, drift along the coastline, or simply find a quiet corner in the sun.</p>
+          <p>Restore your rhythm at the 16,500 m² Royal Elyssa thalasso centre, swim in the central pool, or find a quiet corner on the 300 m private beach.</p>
           <button onClick={() => setActiveView('activities')} className="button-primary">Explore experiences <ArrowRight size={15} /></button>
         </div>
       </section>
@@ -139,14 +139,14 @@ export const Home = ({ setActiveView }) => {
       <section className="home-section max-w-7xl mx-auto px-6 md:px-12 py-24">
         <div className="section-heading">
           <div>
-            <div className="intro-overline"><span>04</span> ON THE CALENDAR</div>
-            <h2 className="text-4xl md:text-5xl font-serif text-white">Moments worth <em>keeping.</em></h2>
+            <div className="intro-overline"><span>04</span> SPACES FOR OCCASIONS</div>
+            <h2 className="text-4xl md:text-5xl font-serif text-white">Room to <em>gather.</em></h2>
           </div>
           <button
             onClick={() => setActiveView('activities')}
             className="text-link"
           >
-            See all experiences <ChevronRight size={16} />
+            Explore spaces <ChevronRight size={16} />
           </button>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

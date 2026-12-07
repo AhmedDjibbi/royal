@@ -53,7 +53,7 @@ const MyStay = () => {
             <div className="account-section-title"><CalendarDays size={18} /><div><span>ACCOMMODATION</span><h2>Room reservations</h2></div></div>
             {!bookings.length ? <div className="account-empty">No room reservations yet.</div> : bookings.map((booking) => (
               <article className="account-card" key={booking._id}>
-                <div className="account-card-top"><div><span className={`account-status ${booking.status === 'Cancelled' ? 'cancelled' : ''}`}>{booking.status || 'Confirmed'}</span><h3>{booking.roomId?.name || 'Royal Talassa room'}</h3></div><strong>${booking.totalAmount}</strong></div>
+                <div className="account-card-top"><div><span className={`account-status ${booking.status === 'Cancelled' ? 'cancelled' : ''}`}>{booking.status || 'Confirmed'}</span><h3>{booking.roomId?.name || 'Royal Thalassa Monastir room'}</h3></div><strong>${booking.totalAmount}</strong></div>
                 <div className="account-details"><span><CalendarDays size={14} />{new Date(booking.checkIn).toLocaleDateString()} – {new Date(booking.checkOut).toLocaleDateString()}</span><span><TicketCheck size={14} />{booking.guestsCount} guest{booking.guestsCount === 1 ? '' : 's'}</span></div>
                 {booking.status !== 'Cancelled' && <button className="account-cancel" type="button" onClick={() => cancelBooking(booking._id)}><XCircle size={14} /> Cancel reservation</button>}
               </article>

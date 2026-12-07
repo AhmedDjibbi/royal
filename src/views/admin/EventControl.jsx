@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CalendarDays, Clock3, Plus, Users } from 'lucide-react';
 import { useHotel } from '../../context/HotelContext.jsx';
 
-const initialForm = { name: '', type: 'Event', category: '', description: '', date: '', time: '', price: '0', capacity: '20', image: '/images/event_gala.jpg' };
+const initialForm = { name: '', type: 'Event', category: '', description: '', date: '', time: '', price: '0', capacity: '20', image: '/images/event_salle_athena.jpg' };
 
 const EventControl = () => {
   const { events, activities, addNewEvent } = useHotel();
@@ -43,7 +43,7 @@ const EventControl = () => {
             <label>Price per guest<input required type="number" min="0" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></label>
             <label>Capacity<input required type="number" min="1" max="1000" value={form.capacity} onChange={(e) => setForm({ ...form, capacity: e.target.value })} /></label>
           </div>
-          <label>Image<select value={form.image} onChange={(e) => setForm({ ...form, image: e.target.value })}><option value="/images/event_gala.jpg">Gala</option><option value="/images/event_summit.jpg">Summit</option><option value="/images/activity_spa.jpg">Spa</option><option value="/images/activity_sailing.jpg">Sailing</option><option value="/images/activity_yoga.jpg">Yoga</option></select></label>
+          <label>Image<select value={form.image} onChange={(e) => setForm({ ...form, image: e.target.value })}><option value="/images/event_salle_athena.jpg">Salle Athéna</option><option value="/images/event_salle_aphrodite.jpg">Salle Aphrodite</option><option value="/images/event_salle_adonis.jpg">Salle Adonis</option><option value="/images/event_salle_ares.jpg">Salle Arès</option><option value="/images/event_salle_achille.jpg">Salle Achille</option><option value="/images/event_gala.jpg">Event & banquet</option><option value="/images/event_meeting.jpg">Meeting</option><option value="/images/activity_spa.jpg">Thalasso & spa</option><option value="/images/activity_pool.jpg">Pool</option><option value="/images/activity_beach.jpg">Beach</option><option value="/images/activity_miniclub.jpg">Mini-Club</option><option value="/images/activity_golf.jpg">Golf</option></select></label>
           {message && <p className="admin-feedback-message" role="status">{message}</p>}
           <button type="submit" disabled={saving} className="event-publish">{saving ? 'Publishing…' : 'Publish to calendar'} <Plus size={15} /></button>
         </form>

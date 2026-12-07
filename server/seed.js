@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+﻿import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import Room from './models/Room.js';
 import Booking from './models/Booking.js';
@@ -11,110 +11,258 @@ import bcrypt from 'bcryptjs';
 
 dotenv.config();
 
-const mongoURI = process.env.MONGODB_URI || 'mongodb://localhost:27017/royal-talassa';
+const mongoURI = process.env.MONGODB_URI || 'mongodb://localhost:27017/royal-thalassa-monastir';
 
+// Room categories published by Royal Thalassa Monastir:
+  // Room categories now reflect the 17 official booking engine types; rates per occupancy.
+// Prices are the app's dynamic demo rates (the hotel does not publish fixed rates).
 const sampleRooms = [
   {
-    name: "Suite with Jacuzzi",
-    type: "Suite",
-    description: "Our premier signature suite, featuring a private indoor/outdoor heated jacuzzi tub, spacious living area, and premium 24/7 butler service.",
-    price: 650,
-    rating: 4.9,
-    image: "/images/room_royal_suite.jpg",
-    maxGuests: 4,
-    features: ["Private Jacuzzi", "Sea View", "24/7 Butler", "King Bed"],
+    name: "Single Room with Garden View",
+    type: "Room",
+    description: "Single room with a garden view, for one guest.",
+    price: 120,
+    rating: 4.7,
+    image: "/images/room_single_garden.jpg",
+    maxGuests: 1,
+    features: ["Single occupancy", "Garden view"],
     available: true
   },
   {
-    name: "Luxurious Suite without Jacuzzi",
-    type: "Suite",
-    description: "An exceptionally spacious and luxurious suite decorated with bespoke furniture, featuring a separate living salon and panoramic views.",
-    price: 450,
+    name: "Single Room with Sea View",
+    type: "Room",
+    description: "Single room with a sea view, for one guest.",
+    price: 120,
+    rating: 4.7,
+    image: "/images/room_single_sea.jpg",
+    maxGuests: 1,
+    features: ["Single occupancy", "Sea view"],
+    available: true
+  },
+  {
+    name: "Single Room with Sea and Pool View",
+    type: "Room",
+    description: "Single room with a sea and pool view, for one guest.",
+    price: 120,
+    rating: 4.7,
+    image: "/images/room_single_sea_pool.jpg",
+    maxGuests: 1,
+    features: ["Single occupancy", "Sea view", "Pool view"],
+    available: true
+  },
+  {
+    name: "Superior Single Room with Garden View",
+    type: "Room",
+    description: "Superior single room with a garden view, for one guest.",
+    price: 150,
     rating: 4.8,
-    image: "/images/room_presidential_suite.jpg",
-    maxGuests: 4,
-    features: ["Ocean View", "Spacious Salon", "VIP Access", "King Bed"],
+    image: "/images/room_superior_single_garden.jpg",
+    maxGuests: 1,
+    features: ["Superior single occupancy", "Garden view"],
     available: true
   },
   {
-    name: "Standard Garden View",
+    name: "Superior Single Room with Sea View",
     type: "Room",
-    description: "Charming standard guest room offering peaceful views of our lush landscaped hotel gardens, complete with a private terrace or balcony.",
-    price: 180,
-    rating: 4.5,
-    image: "/images/room_skanes_garden.jpg",
+    description: "Superior single room with a sea view, for one guest.",
+    price: 150,
+    rating: 4.8,
+    image: "/images/room_superior_single_sea.jpg",
+    maxGuests: 1,
+    features: ["Superior single occupancy", "Sea view"],
+    available: true
+  },
+  {
+    name: "Superior Single Room with Sea and Pool View",
+    type: "Room",
+    description: "Superior single room with a sea and pool view, for one guest.",
+    price: 150,
+    rating: 4.8,
+    image: "/images/room_superior_single_sea_pool.jpg",
+    maxGuests: 1,
+    features: ["Superior single occupancy", "Sea view", "Pool view"],
+    available: true
+  },
+  {
+    name: "Double Room with Garden View",
+    type: "Room",
+    description: "Double room with a garden view, for two guests.",
+    price: 200,
+    rating: 4.8,
+    image: "/images/room_double_garden.jpg",
     maxGuests: 2,
-    features: ["Garden View", "Terrace/Balcony", "Free Wi-Fi", "King Bed"],
+    features: ["Double occupancy", "Garden view"],
     available: true
   },
   {
-    name: "Standard Pool View",
+    name: "Double Room with Sea and Pool View",
     type: "Room",
-    description: "Elegant standard guest room featuring a private balcony with direct, scenic views of the central swimming pool.",
-    price: 220,
-    rating: 4.6,
+    description: "Double room with a sea and pool view, for two guests.",
+    price: 200,
+    rating: 4.8,
+    image: "/images/room_double_sea_pool.jpg",
+    maxGuests: 2,
+    features: ["Double occupancy", "Sea view", "Pool view"],
+    available: true
+  },
+  {
+    name: "Superior Double Room with Garden View",
+    type: "Room",
+    description: "Superior double room with a garden view, for two guests.",
+    price: 250,
+    rating: 4.9,
+    image: "/images/room_superior_garden.jpg",
+    maxGuests: 2,
+    features: ["Superior double occupancy", "Garden view"],
+    available: true
+  },
+  {
+    name: "Superior Double Room with Sea and Pool View",
+    type: "Room",
+    description: "Superior double room with a sea and pool view, for two guests.",
+    price: 250,
+    rating: 4.9,
+    image: "/images/room_superior_sea_pool.jpg",
+    maxGuests: 2,
+    features: ["Superior double occupancy", "Sea view", "Pool view"],
+    available: true
+  },
+  {
+    name: "Superior Double Room with Sea View",
+    type: "Room",
+    description: "Superior double room with a sea view, for two guests.",
+    price: 250,
+    rating: 4.9,
+    image: "/images/room_superior_sea.jpg",
+    maxGuests: 2,
+    features: ["Superior double occupancy", "Sea view"],
+    available: true
+  },
+  {
+    name: "Prestige Suite with Jacuzzi",
+    type: "Suite",
+    description: "Prestige suite with a jacuzzi, for two guests. Adult only.",
+    price: 900,
+    rating: 5.0,
+    image: "/images/room_prestige_jacuzzi.jpg",
+    maxGuests: 2,
+    features: ["Prestige suite", "Jacuzzi", "Adult only"],
+    available: true
+  },
+  {
+    name: "Prestige Suite without Jacuzzi",
+    type: "Suite",
+    description: "Prestige suite without a jacuzzi, for two guests. Adult only.",
+    price: 850,
+    rating: 5.0,
+    image: "/images/room_prestige_nojacuzzi.jpg",
+    maxGuests: 2,
+    features: ["Prestige suite", "Adult only"],
+    available: true
+  },
+  {
+    name: "Double Room with Sea View (LatÃ©rale)",
+    type: "Room",
+    description: "Double room with a lateral sea view, for two guests.",
+    price: 200,
+    rating: 4.8,
+    image: "/images/room_double_sea_lateral.jpg",
+    maxGuests: 2,
+    features: ["Double occupancy", "Sea view", "LatÃ©rale view"],
+    available: true
+  },
+  {
+    name: "Executive Suite with Sea View",
+    type: "Suite",
+    description: "Executive suite with a sea view, for two guests.",
+    price: 420,
+    rating: 5.0,
     image: "/images/room_executive_sea.jpg",
     maxGuests: 2,
-    features: ["Pool View", "Private Balcony", "Free Wi-Fi", "Double Bed"],
+    features: ["Executive suite", "Sea view"],
     available: true
   },
   {
-    name: "Standard Garden View Piscine",
+    name: "Triple Room with Pool View",
     type: "Room",
-    description: "Comfortable guest room perfectly positioned to offer views of both our serene gardens and the central swimming pool.",
-    price: 250,
-    rating: 4.7,
-    image: "/images/room_skanes_garden.jpg",
-    maxGuests: 2,
-    features: ["Garden & Pool View", "Private Balcony", "Hammam Shower", "King Bed"],
+    description: "Triple room with a pool view, for three guests.",
+    price: 320,
+    rating: 4.8,
+    image: "/images/room_triple_pool.jpg",
+    maxGuests: 3,
+    features: ["Triple occupancy", "Pool view"],
+    available: true
+  },
+  {
+    name: "Triple Room with Garden View",
+    type: "Room",
+    description: "Triple room with a garden view, for three guests.",
+    price: 320,
+    rating: 4.8,
+    image: "/images/room_triple_garden.jpg",
+    maxGuests: 3,
+    features: ["Triple occupancy", "Garden view"],
     available: true
   }
 ];
 
 const sampleDining = [
   {
-    name: "La Voile",
-    cuisine: "Mediterranean & Seafood A La Carte",
-    description: "Direct beachfront dining offering freshly caught Mediterranean fish, grilled specialties, and premium wines right by the surf.",
-    image: "/images/restaurant_la_voile.jpg",
+    name: "Chief's Market",
+    cuisine: "International buffet",
+    hours: "Breakfast 07:00â€“10:00 Â· Lunch 12:30â€“14:00 Â· Dinner 18:30â€“21:30",
+    description: "The hotel's main restaurant, overlooking the central pool with a covered terrace. A generous rotating buffet serves Tunisian, Japanese and Italian dishes, with homemade bread and pastries, at breakfast, lunch and dinner.",
+    image: "/images/restaurant_chiefs_market.jpg",
     tables: [
       {
         id: 101,
-        label: "VIP Sea Window (2 Guest Limit)",
+        label: "Pool-view table (2 Guest Limit)",
         size: 2,
         bookedSlots: [
-          { date: "2026-05-29", time: "19:00", guestName: "Sophia Loren", partySize: 2 },
-          { date: "2026-05-30", time: "20:00", guestName: "Elena Rostova", partySize: 2 }
+          { date: "2027-02-14", time: "19:00", guestName: "Claire Martin", partySize: 2 },
+          { date: "2027-02-15", time: "20:00", guestName: "Karim Ben Salah", partySize: 3 }
         ]
       },
       {
         id: 102,
-        label: "Sea Terrace Alcove (4 Guest Limit)",
+        label: "Covered terrace table (4 Guest Limit)",
         size: 4,
         bookedSlots: [
-          { date: "2026-05-29", time: "21:00", guestName: "Jean-Pierre Blanc", partySize: 3 }
+          { date: "2027-02-14", time: "21:00", guestName: "Elena Rossi", partySize: 3 }
         ]
       },
-      { id: 103, label: "Romantic Garden Table (2 Guest Limit)", size: 2, bookedSlots: [] },
-      { id: 104, label: "Grand Family Board Table (6 Guest Limit)", size: 6, bookedSlots: [] }
+      { id: 103, label: "Family table (6 Guest Limit)", size: 6, bookedSlots: [] }
     ]
   },
   {
-    name: "Restaurant Mona",
-    cuisine: "Fine Dining Mediterranean & Asian Fusion",
-    description: "Elegant gourmet dinner setting serving refined à la carte dishes, combining authentic local Tunisian spices with international fusion techniques.",
+    name: "Mona",
+    cuisine: "Mediterranean Ã  la carte & Japanese corner",
+    hours: "Lunch 12:30â€“14:30 Â· Dinner 19:00â€“midnight",
+    description: "Modern ground-floor restaurant facing the outdoor pool. The Ã  la carte menu runs from Tunisian couscous and gizzard salad to duck breast, with a Japanese corner serving sushi and vermicelli soup. Open for lunch and dinner.",
     image: "/images/restaurant_mona.jpg",
     tables: [
       {
         id: 201,
-        label: "Hammam Patio Circle (4 Guest Limit)",
+        label: "Pool-facing table (4 Guest Limit)",
         size: 4,
         bookedSlots: [
-          { date: "2026-05-29", time: "19:30", guestName: "Nadia Ben Ali", partySize: 4 }
+          { date: "2027-02-14", time: "20:00", guestName: "Nadia Ben Ali", partySize: 4 }
         ]
       },
-      { id: 202, label: "Hammam Patio Corner (2 Guest Limit)", size: 2, bookedSlots: [] },
-      { id: 203, label: "Chef's Claypot Bar Seat A (1 Guest)", size: 1, bookedSlots: [] }
+      { id: 202, label: "Terrace table (2 Guest Limit)", size: 2, bookedSlots: [] },
+      { id: 203, label: "Japanese corner counter (2 Guest Limit)", size: 2, bookedSlots: [] }
+    ]
+  },
+  {
+    name: "La Voile",
+    cuisine: "Beachfront Mediterranean & seafood",
+    hours: "12:30â€“midnight Â· Mayâ€“September",
+    description: "The only restaurant in the Monastir region where you dine with your feet in the water. A Mediterranean menu of grilled langoustines, prawn skewers, Tunisian mezze and pizzas, with a sea-facing lounge. Open May to September, from lunch to late evening.",
+    image: "/images/restaurant_la_voile.jpg",
+    tables: [
+      { id: 301, label: "Feet-in-the-water table (2 Guest Limit)", size: 2, bookedSlots: [] },
+      { id: 302, label: "Beach terrace table (4 Guest Limit)", size: 4, bookedSlots: [] },
+      { id: 303, label: "Sea-facing lounge table (6 Guest Limit)", size: 6, bookedSlots: [] }
     ]
   }
 ];
@@ -124,113 +272,149 @@ const sampleEventsAndActivities = [
     name: "Royal Elyssa Thalasso & Spa",
     type: "Activity",
     category: "Thalassotherapy & Wellness",
-    description: "Rejuvenating thalassotherapy treatments, marine hydrotherapy seawater pools, and luxury multi-sensory hammams in our world-renowned wellness center.",
+    description: "The 16,500 mÂ² Royal Elyssa Thalasso & Spa, linked directly to the hotel: seawater treatments by Thal'Ion, fitness and body shaping at L'Usine, and hair and beauty by Eric Zemmour. The indoor pool is heated from November to the end of March.",
     date: "Daily",
-    time: "09:00 - 20:00",
+    time: "Indoor pool 10:00 - 18:00",
     price: 75,
-    capacity: 15,
-    registered: ["Sophia Loren"],
+    capacity: 20,
+    registered: ["Claire Martin"],
     image: "/images/activity_spa.jpg"
   },
   {
-    name: "Catamaran Sea Sailing & Dolphin Watch",
+    name: "Mini-Club (ages 4â€“10)",
     type: "Activity",
-    category: "Marine Excursions",
-    description: "Charter our private catamaran from the Monastir marina to explore the Skanes coast, watch dolphins, and enjoy champagne and fresh oysters.",
-    date: "Mon/Wed/Fri",
-    time: "17:30 - 19:30",
-    price: 120,
+    category: "Family",
+    description: "The Mini-Club faces the large lawn running down to the sea, with a grassy play area and professional animators. Age-adapted activities run every day, morning and afternoon.",
+    date: "Daily",
+    time: "09:30 - 12:30 & 14:00 - 18:00",
+    price: 0,
+    capacity: 40,
+    registered: ["Elena Rossi"],
+    image: "/images/activity_miniclub.jpg"
+  },
+  {
+    name: "Sports & animation",
+    type: "Activity",
+    category: "Sports & animation",
+    description: "The animation team leads aquagym in the central pool, water-polo and basket-polo, beach volley on the 300 m private beach, and pÃ©tanque and darts on the grounds. Three tennis courts, table tennis and mini-golf are also available.",
+    date: "Daily",
+    time: "See the animation board",
+    price: 0,
+    capacity: 60,
+    registered: [],
+    image: "/images/activity_beach.jpg"
+  },
+  {
+    name: "Salle AthÃ©na",
+    type: "Event",
+    category: "Meetings & Events",
+    description: "The largest of Royal Thalassa Monastir's five event rooms, opening onto the reception hall. Natural daylight, paper board, Wi-Fi, screen and video projector; five minutes from Monastir airport and two minutes from the beach.",
+    date: "Year-round",
+    time: "By arrangement",
+    price: 0,
+    capacity: 400,
+    registered: [],
+    image: "/images/event_salle_athena.jpg"
+  },
+  {
+    name: "Salle Aphrodite",
+    type: "Event",
+    category: "Meetings & Events",
+    description: "Third-floor meeting room with a Mediterranean view and plenty of natural light, suited to seaside seminars and incentive groups. Paper board, Wi-Fi, screen and video projector.",
+    date: "Year-round",
+    time: "By arrangement",
+    price: 0,
+    capacity: 100,
+    registered: [],
+    image: "/images/event_salle_aphrodite.jpg"
+  },
+  {
+    name: "Salle Adonis",
+    type: "Event",
+    category: "Meetings & Events",
+    description: "A quiet, light-filled room with a sea view for meetings and presentations. Paper board, Wi-Fi, screen and video projector.",
+    date: "Year-round",
+    time: "By arrangement",
+    price: 0,
+    capacity: 50,
+    registered: [],
+    image: "/images/event_salle_adonis.jpg"
+  },
+  {
+    name: "Salle ArÃ¨s",
+    type: "Event",
+    category: "Meetings & Events",
+    description: "Sub-commission room with a sea view, used for board meetings and small seminars with corporate clients. Paper board, Wi-Fi, screen and video projector.",
+    date: "Year-round",
+    time: "By arrangement",
+    price: 0,
+    capacity: 30,
+    registered: [],
+    image: "/images/event_salle_ares.jpg"
+  },
+  {
+    name: "Salle Achille",
+    type: "Event",
+    category: "Meetings & Events",
+    description: "Sub-commission room with a sea view for small incentives, breakout sessions and private meetings. Paper board, Wi-Fi, screen and video projector.",
+    date: "Year-round",
+    time: "By arrangement",
+    price: 0,
     capacity: 20,
     registered: [],
-    image: "/images/activity_sailing.jpg"
-  },
-  {
-    name: "Hatha Yoga on Skanes Beach",
-    type: "Activity",
-    category: "Fitness & Soul",
-    description: "Start your morning with a calming sunrise yoga session, deep-breath meditation, and stretching on the private white sands of Skanes Beach.",
-    date: "Tue/Thu",
-    time: "06:30 - 07:30",
-    price: 25,
-    capacity: 30,
-    registered: ["Sophia Loren"],
-    image: "/images/activity_yoga.jpg"
-  },
-  {
-    name: "Mediterranean Summer Gala",
-    type: "Event",
-    category: "Galas & Dining",
-    description: "An exclusive beachfront gala evening under the stars featuring world-class live musicians, gourmet Tunisian seafood pairings, and a grand fireworks show.",
-     date: "2027-06-15",
-    time: "20:00 - Midnight",
-    price: 150,
-    capacity: 150,
-    registered: ["Sophia Loren"],
-    image: "/images/event_gala.jpg"
-  },
-  {
-    name: "Thalasso Wellness Summit",
-    type: "Event",
-    category: "Wellness Conferences",
-    description: "A comprehensive weekend seminar gathering world experts in marine therapy, holistic health, and mindfulness workshops.",
-     date: "2027-07-02",
-    time: "09:00 - 18:00",
-    price: 90,
-    capacity: 80,
-    registered: [],
-    image: "/images/event_summit.jpg"
+    image: "/images/event_salle_achille.jpg"
   }
 ];
 
 const sampleReviews = [
   {
-    guestName: "Elena Rostova",
+    guestName: "Claire Martin",
     rating: 5,
     category: "Service",
-    comment: "The butler service in the Royal Ocean Suite was absolutely flawless. They anticipated every single need we had during our anniversary stay!",
+    comment: "The Royal Elyssa thalasso centre is extraordinary â€” 16,500 mÂ² of seawater treatments, and the heated indoor pool was perfect in March. The team made every appointment effortless.",
     approved: true
   },
   {
-    guestName: "Jean-Pierre Blanc",
-    rating: 4,
+    guestName: "Karim Ben Salah",
+    rating: 5,
     category: "Dining",
-    comment: "The seafood carpaccio at L'Agape Signature is to die for. Incredible sunset view, though the table service was slightly relaxed.",
+    comment: "Dinner at La Voile with our feet in the water was the highlight of the week: grilled langoustines, prawn skewers and a long sunset. Chief's Market also had something for everyone at breakfast.",
     approved: true
   },
   {
-    guestName: "Nadia Ben Ali",
+    guestName: "Elena Rossi",
     rating: 5,
     category: "Rooms",
-    comment: "Simply spectacular! Skanes beach access was quiet and clean. The Royal Elysa Spa thalasso pools are therapeutic.",
+    comment: "Our Superior Room had a private terrace over the gardens and the 300 m beach was spotless. The Mini-Club kept the children happy every afternoon.",
     approved: true
   }
 ];
 
 const sampleReclamations = [
   {
-    guestName: "Sophia Loren",
-    roomNumber: "Suite 304",
+    guestName: "Claire Martin",
+    roomNumber: "Room 214",
     category: "Maintenance",
     urgency: "Medium",
-    description: "The private balcony hot tub heater is not reaching the requested 38°C temperature. It stays around room temp.",
+    description: "The air conditioning in the room is not cooling properly and stays close to room temperature.",
     status: "In Progress",
-    response: "Maintenance team dispatched. Heating element being replaced."
+    response: "Maintenance team dispatched. Cooling unit being checked."
   },
   {
     guestName: "Sarah Jenkins",
     roomNumber: "Room 102",
     category: "Housekeeping",
     urgency: "Low",
-    description: "Requested two extra hypoallergenic feather-free pillows at check-in but haven't received them yet.",
+    description: "Requested two extra hypoallergenic pillows at check-in but haven't received them yet.",
     status: "Resolved",
     response: "Delivered to Room 102. Guest confirmed receipt."
   },
   {
     guestName: "Karim Mansour",
-    roomNumber: "Bungalow 12",
+    roomNumber: "Room 312",
     category: "Rooms",
     urgency: "High",
-    description: "The air conditioning unit is rattling extremely loudly making it impossible to sleep.",
+    description: "The bathroom hairdryer is sparking when switched on.",
     status: "Pending",
     response: ""
   }
@@ -284,7 +468,7 @@ async function seedDatabase() {
     if (!force) {
       const roomCount = await Room.countDocuments({});
       if (roomCount > 0) {
-        console.log('🏛️ Database already seeded. Skipping seed execution. Use "npm run seed -- --force" to reset database.');
+        console.log('ðŸ›ï¸ Database already seeded. Skipping seed execution. Use "npm run seed -- --force" to reset database.');
         return;
       }
     }
@@ -307,31 +491,31 @@ async function seedDatabase() {
     console.log('Seeding room bookings...');
     const sampleBookings = [
       {
-        roomId: insertedRooms[0]._id, // Suite with Jacuzzi
-        guestName: "Sophia Loren",
-        checkIn: new Date("2026-06-01"),
-        checkOut: new Date("2026-06-05"),
+        roomId: insertedRooms[0]._id, // Superior Room
+        guestName: "Claire Martin",
+        checkIn: new Date("2027-02-10"),
+        checkOut: new Date("2027-02-14"),
         guestsCount: 2,
-        addons: ["Private Pool Heating", "Butler Airport Transfer"],
-        totalAmount: 3400
+        addons: ["halfboard", "airport"],
+        totalAmount: 980
       },
       {
-        roomId: insertedRooms[1]._id, // Luxurious Suite without Jacuzzi
-        guestName: "Elena Rostova",
-        checkIn: new Date("2026-06-10"),
-        checkOut: new Date("2026-06-12"),
+        roomId: insertedRooms[1]._id, // Junior Suite
+        guestName: "Elena Rossi",
+        checkIn: new Date("2027-03-01"),
+        checkOut: new Date("2027-03-04"),
         guestsCount: 2,
-        addons: ["Breakfast in Bed"],
-        totalAmount: 840
+        addons: ["spa"],
+        totalAmount: 990
       },
       {
-        roomId: insertedRooms[3]._id, // Standard Pool View
-        guestName: "Karim Mansour",
-        checkIn: new Date("2026-06-15"),
-        checkOut: new Date("2026-06-20"),
-        guestsCount: 1,
-        addons: [],
-        totalAmount: 1450
+        roomId: insertedRooms[3]._id, // VIP Suite Spa
+        guestName: "Karim Ben Salah",
+        checkIn: new Date("2027-04-12"),
+        checkOut: new Date("2027-04-16"),
+        guestsCount: 2,
+        addons: ["spa", "airport"],
+        totalAmount: 2760
       }
     ];
     const insertedBookings = await Booking.insertMany(sampleBookings);

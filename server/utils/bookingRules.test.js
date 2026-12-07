@@ -17,12 +17,12 @@ test('stay dates reject invalid days, past check-ins, and zero-night stays', () 
 });
 
 test('stay total includes per-night and flat add-ons', () => {
-  const total = calculateStayTotal(250, 3, ['butler', 'spa', 'airport'], {
-    butler: { price: 100, perNight: true },
+  const total = calculateStayTotal(250, 3, ['halfboard', 'spa', 'airport'], {
+    halfboard: { price: 45, perNight: true },
     spa: { price: 50, perNight: true },
     airport: { price: 80, perNight: false }
   });
-  assert.equal(total, 1280);
+  assert.equal(total, 1115);
 });
 
 test('room stay collisions treat checkout as an exclusive date', () => {

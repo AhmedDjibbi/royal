@@ -21,9 +21,9 @@ export const Rooms = ({ onRequireAuth }) => {
 
   // Add-on options list
   const addonOptions = [
-    { id: 'butler', label: 'Personal 24/7 Butler Service (+$100 / night)', price: 100, isPerNight: true },
-    { id: 'spa', label: 'Royal Elysa Thalasso Spa Unlimited Access (+$50 / night)', price: 50, isPerNight: true },
-    { id: 'airport', label: 'Luxury Private Airport Roundtrip Transfer (+$80 flat)', price: 80, isPerNight: false }
+    { id: 'halfboard', label: 'Half-board dining supplement (+$45 / night)', price: 45, isPerNight: true },
+    { id: 'spa', label: 'Royal Elyssa Thalasso & Spa access (+$50 / night)', price: 50, isPerNight: true },
+    { id: 'airport', label: 'Private airport roundtrip transfer (+$80 flat)', price: 80, isPerNight: false }
   ];
 
   const handleAddonClick = (addonId) => {
@@ -128,7 +128,7 @@ export const Rooms = ({ onRequireAuth }) => {
   if (loading) {
     return (
       <div className="max-w-7xl mx-auto px-8 py-20 text-center">
-        <div className="text-brand text-lg font-serif">Loading Royal Suites catalog...</div>
+        <div className="text-brand text-lg font-serif">Loading room & suite catalog...</div>
       </div>
     );
   }
@@ -136,11 +136,14 @@ export const Rooms = ({ onRequireAuth }) => {
   return (
     <div className="max-w-7xl mx-auto px-8 py-12 animate-fade-in">
       <div className="text-center mb-16">
-        <span className="text-brand text-xs tracking-[0.2em] uppercase font-semibold block mb-3">Royal Accommodations</span>
-        <h2 className="text-4xl font-serif text-white mb-6">Luxury Suites & Bungalows</h2>
+        <span className="text-brand text-xs tracking-[0.2em] uppercase font-semibold block mb-3">Royal Accommodation</span>
+        <h2 className="text-4xl font-serif text-white mb-6">Rooms & Suites</h2>
         <p className="text-text-muted max-w-2xl mx-auto text-sm md:text-base leading-relaxed">
-          Select from our bespoke sea-view suites, private garden bungalows, or premium floor residences. 
-          Enjoy personalized dynamic pricing and unique wellness inclusions during your stay at Royal Talassa.
+          17 official room and suite types from the hotel's booking engine, covering single, double and triple occupancy, Superior rooms, Executive and Prestige suites. Rates shown are indicative and managed dynamically.
+        </p>
+        <p className="text-[0.7rem] text-text-dim max-w-2xl mx-auto mt-3 leading-relaxed">
+          Room photos come from the official Royal Thalassa Monastir gallery and are representative; exact layout, view and
+          furnishings vary by category.
         </p>
       </div>
 
@@ -195,7 +198,7 @@ export const Rooms = ({ onRequireAuth }) => {
                     className="px-6 py-2.5 bg-brand hover:bg-brand-hover text-[#0A0E17] font-semibold text-xs rounded-md shadow-md transition-all duration-300 cursor-pointer border-none"
                     onClick={() => user ? setSelectedRoom(room) : onRequireAuth()}
                   >
-                    Reserve This Suite
+                    Reserve This Stay
                   </button>
                 ) : (
                   <span className="px-3 py-1 text-xs font-semibold rounded bg-danger/10 text-red-400 border border-danger/20">
@@ -345,7 +348,7 @@ export const Rooms = ({ onRequireAuth }) => {
             </div>
 
             <span className="text-success text-xs font-semibold uppercase tracking-wider block mb-2">Reservation Confirmed</span>
-            <h3 className="text-2xl font-serif text-white mb-2">Welcome to Royal Talassa!</h3>
+            <h3 className="text-2xl font-serif text-white mb-2">Welcome to Royal Thalassa Monastir!</h3>
             <p className="text-text-muted text-xs leading-relaxed mb-6">
               Your reservation is registered on our database. A personal host will coordinate your check-in details.
             </p>
@@ -353,7 +356,7 @@ export const Rooms = ({ onRequireAuth }) => {
             {/* Bill Ticket */}
             <div className="bg-deep/50 border border-white/5 rounded-lg p-4 text-left text-xs flex flex-col gap-2.5 mb-6">
               <div className="flex justify-between">
-                <span className="text-text-dim">Suite Type</span>
+                <span className="text-text-dim">Room Type</span>
                 <strong className="text-text-rich">{successReceipt.roomName}</strong>
               </div>
               <div className="flex justify-between">

@@ -147,7 +147,7 @@ app.get('/api/status', async (req, res) => {
 
     return res.status(200).json({
       status: 'Online',
-      hotelName: 'Royal Talassa Monastir',
+      hotelName: 'Royal Thalassa Monastir',
       database: 'MongoDB Connected',
       redisCache: isRedisConnected ? 'Active' : 'Soft Fallback (Inactive)',
       databaseRecords: counts,
@@ -164,7 +164,7 @@ app.get('/api/status', async (req, res) => {
 
 // Root friendly welcome view
 app.get('/', (req, res) => {
-  res.send('👑 Welcome to the Royal Talassa Luxury Hotel Management MVC API Server.');
+  res.send('👑 Welcome to the Royal Thalassa Monastir Luxury Hotel Management MVC API Server.');
 });
 
 // 4. Centralized Error Handler
@@ -181,7 +181,7 @@ if (!process.env.VERCEL) {
   const startServer = async () => {
     await initializeDatabase();
     app.listen(PORT, () => {
-      console.log(`👑 Royal Talassa Server running on: http://localhost:${PORT}`);
+      console.log(`👑 Royal Thalassa Monastir Server running on: http://localhost:${PORT}`);
       console.log(`📡 Health status details: http://localhost:${PORT}/api/status`);
     });
   };

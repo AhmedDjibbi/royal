@@ -46,6 +46,10 @@ const restaurantSchema = new mongoose.Schema({
     type: String,
     required: [true, 'Cuisine style is required']
   },
+  hours: {
+    type: String,
+    default: ''
+  },
   description: {
     type: String,
     required: [true, 'Description is required']

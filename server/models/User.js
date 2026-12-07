@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 const userSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true, maxlength: 100 },
   username: { type: String, unique: true, sparse: true, lowercase: true, trim: true, maxlength: 100 },
-  roomNumber: { type: Number, min: 101, max: 483 },
+  roomNumber: { type: Number, min: 101, max: 399 },
   email: {
     type: String,
     required() { return this.role === 'admin'; },

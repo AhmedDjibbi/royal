@@ -9,7 +9,7 @@ const roomSchema = new mongoose.Schema({
   type: {
     type: String,
     required: [true, 'Room type is required'],
-    enum: ['Suite', 'Pavilion', 'Penthouse', 'Room']
+    enum: ['Suite', 'Room']
   },
   description: {
     type: String,

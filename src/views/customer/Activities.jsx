@@ -40,6 +40,7 @@ export const Activities = ({ onRequireAuth }) => {
 
       setSuccessPass({
         name: plan.name,
+        type: plan.type,
         date: plan.date,
         time: plan.time,
         price: plan.price,
@@ -67,10 +68,10 @@ export const Activities = ({ onRequireAuth }) => {
     <div className="max-w-7xl mx-auto px-8 py-12 animate-fade-in">
       <div className="text-center mb-12">
         <span className="text-brand text-xs tracking-[0.2em] uppercase font-semibold block mb-3">Resort Active Plans</span>
-        <h2 className="text-4xl font-serif text-white mb-6">Activities & Special Events</h2>
+        <h2 className="text-4xl font-serif text-white mb-6">Activities & Event Spaces</h2>
         <p className="text-text-muted max-w-2xl mx-auto text-sm md:text-base leading-relaxed mb-8">
-          Enrich your five-star stay at Royal Talassa. Register for thalassotherapy seawater pools cures, 
-          sunset champagne sailing expeditions, morning yoga, or beachfront symphonic violin galas.
+          Enrich your stay at Royal Thalassa Monastir: the 16,500 m² Royal Elyssa thalasso centre, three tennis courts,
+          aquagym and beach volley, the Mini-Club for ages 4–10, and five meeting rooms from 20 to 400 guests.
         </p>
 
         {/* Tab Swappers */}
@@ -93,7 +94,7 @@ export const Activities = ({ onRequireAuth }) => {
                 : 'text-text-muted hover:text-white bg-transparent'
             }`}
           >
-            Seasonal Gala Events
+            Meetings & Private Events
           </button>
         </div>
       </div>
@@ -136,12 +137,14 @@ export const Activities = ({ onRequireAuth }) => {
                     </div>
                     <div className="flex items-center gap-2">
                       <DollarSign size={12} className="text-brand" />
-                      <span>{plan.price === 0 ? 'Complimentary' : `$${plan.price} / Guest`}</span>
+                      <span>{plan.price === 0 ? (plan.type === 'Event' ? 'On request' : 'Complimentary') : `$${plan.price} / Guest`}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Users size={12} className="text-brand" />
                       <span>
-                        {registeredCount} / {plan.capacity} Registered ({Math.max(0, plan.capacity - registeredCount)} spaces left)
+                        {plan.type === 'Event'
+                          ? `Up to ${plan.capacity} guests`
+                          : `${registeredCount} / ${plan.capacity} Registered (${Math.max(0, plan.capacity - registeredCount)} spaces left)`}
                       </span>
                     </div>
                   </div>
@@ -160,7 +163,7 @@ export const Activities = ({ onRequireAuth }) => {
                       className="w-full py-2.5 bg-brand hover:bg-brand-hover text-[#0A0E17] font-semibold text-xs rounded-md transition-all duration-300 cursor-pointer border-none shadow-[0_4px_12px_rgba(225,173,36,0.15)]"
                       onClick={() => handleRegister(plan)}
                     >
-                      Confirm Register Pass
+                      {plan.type === 'Event' ? 'Request This Space' : 'Confirm Register Pass'}
                     </button>
                   )}
                 </div>
@@ -184,15 +187,19 @@ export const Activities = ({ onRequireAuth }) => {
               <QrCode size={24} />
             </div>
 
-            <span className="text-success text-xs font-semibold uppercase tracking-wider block mb-2">Registration Confirmed</span>
-            <h3 className="text-2xl font-serif text-white mb-6">Digital Guest Pass</h3>
+            <span className="text-success text-xs font-semibold uppercase tracking-wider block mb-2">
+              {successPass.type === 'Event' ? 'Request Recorded' : 'Registration Confirmed'}
+            </span>
+            <h3 className="text-2xl font-serif text-white mb-6">
+              {successPass.type === 'Event' ? 'Event Space Request' : 'Digital Guest Pass'}
+            </h3>
 
             {/* QR Code Ticket */}
             <div className="bg-white rounded-xl p-5 text-deep text-left text-xs mb-6 shadow-2xl relative border-2 border-brand/50">
               <div className="absolute inset-2 border border-dashed border-brand/35 rounded-lg pointer-events-none"></div>
 
               <div className="flex justify-between mb-2 font-bold text-text-dim">
-                <span>EXCURSION PASS</span>
+                <span>{successPass.type === 'Event' ? 'RESORT EVENT REQUEST' : 'RESORT GUEST PASS'}</span>
                 <span className="text-brand">#{successPass.passNumber}</span>
               </div>
               <h4 className="text-base font-bold text-deep mb-3 border-b border-deep/10 pb-2">
@@ -203,7 +210,7 @@ export const Activities = ({ onRequireAuth }) => {
                 <div><span className="text-text-dim font-normal block">REGISTERED GUEST</span> <strong className="text-deep">{successPass.guestName}</strong></div>
                 <div><span className="text-text-dim font-normal block">DATE</span> <strong className="text-deep">{successPass.date}</strong></div>
                 <div><span className="text-text-dim font-normal block">SCHEDULE TIME</span> <strong className="text-deep">{successPass.time}</strong></div>
-                <div><span className="text-text-dim font-normal block">ADMISSION PRICE</span> <strong className="text-deep">{successPass.price === 0 ? 'Complimentary' : `$${successPass.price}`}</strong></div>
+                <div><span className="text-text-dim font-normal block">ADMISSION PRICE</span> <strong className="text-deep">{successPass.type === 'Event' && successPass.price === 0 ? 'On request' : successPass.price === 0 ? 'Complimentary' : `$${successPass.price}`}</strong></div>
               </div>
 
               {/* QR Mock code */}
@@ -220,7 +227,7 @@ export const Activities = ({ onRequireAuth }) => {
               className="w-full py-3 bg-brand hover:bg-brand-hover text-[#0A0E17] font-bold text-xs rounded-md transition-colors duration-300 cursor-pointer border-none"
               onClick={() => setIsSuccessModal(false)}
             >
-              Add to Active Guest Wallet
+              {successPass.type === 'Event' ? 'Close Request' : 'Add to Active Guest Wallet'}
             </button>
           </div>
         </div>

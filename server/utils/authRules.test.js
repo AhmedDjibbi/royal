@@ -6,19 +6,19 @@ import { normalizeEmail, validateGuestAccess, validateLogin } from './authRules.
 
 const testSecret = 'auth-test-secret-that-is-long-enough-to-sign';
 
-test('guest access trims the username and accepts rooms 101 to 483', () => {
+test('guest access trims the username and accepts rooms 101 to 399', () => {
   assert.deepEqual(validateGuestAccess({ username: '  Guest Name ', roomNumber: '101' }), {
     value: { username: 'Guest Name', roomNumber: 101 }
   });
-  assert.deepEqual(validateGuestAccess({ username: 'Guest', roomNumber: 483 }), {
-    value: { username: 'Guest', roomNumber: 483 }
+  assert.deepEqual(validateGuestAccess({ username: 'Guest', roomNumber: 399 }), {
+    value: { username: 'Guest', roomNumber: 399 }
   });
 });
 
 test('guest access enforces the username and room number limits', () => {
   assert.match(validateGuestAccess({ username: 'A', roomNumber: 101 }).error, /name/i);
   assert.match(validateGuestAccess({ username: 'Guest', roomNumber: 100 }).error, /Room number/);
-  assert.match(validateGuestAccess({ username: 'Guest', roomNumber: 484 }).error, /Room number/);
+  assert.match(validateGuestAccess({ username: 'Guest', roomNumber: 400 }).error, /Room number/);
   assert.match(validateGuestAccess({ username: 'Guest', roomNumber: '10A' }).error, /Room number/);
   assert.match(validateGuestAccess({ username: 'Guest', roomNumber: 202.5 }).error, /Room number/);
 });
@@ -36,7 +36,7 @@ test('signed session token carries server-issued user identity and role', () => 
   process.env.JWT_SECRET = testSecret;
   try {
     const token = createAccessToken({ id: '507f1f77bcf86cd799439011', role: 'guest' });
-    const claims = jwt.verify(token, testSecret, { issuer: 'royal-talassa-api', audience: 'royal-talassa-client' });
+    const claims = jwt.verify(token, testSecret, { issuer: 'royal-thalassa-monastir-api', audience: 'royal-thalassa-monastir-client' });
     assert.equal(claims.sub, '507f1f77bcf86cd799439011');
     assert.equal(claims.role, 'guest');
     assert.ok(claims.exp > claims.iat);

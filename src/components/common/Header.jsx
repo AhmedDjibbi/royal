@@ -97,10 +97,10 @@ export const Header = ({ activeView, setActiveView }) => {
   return (
     <header className={`resort-header${menuOpen ? ' menu-is-open' : ''}`}>
       <div className="resort-header-inner">
-        <button type="button" className="resort-brand" onClick={() => goTo('home')} aria-label="Royal Talassa home">
-          <span className="resort-brand-logo"><img src="/images/logo.gif" alt="" /></span>
+        <button type="button" className="resort-brand" onClick={() => goTo('home')} aria-label="Royal Thalassa Monastir home">
+          <span className="resort-brand-logo" aria-hidden="true">RT</span>
           <span className="resort-brand-copy">
-            <strong>ROYAL TALASSA</strong>
+            <strong>ROYAL THALASSA</strong>
             <small>MONASTIR · TUNISIA</small>
           </span>
         </button>

@@ -33,8 +33,8 @@ export const RestaurantControl = () => {
         <span className="text-brand text-xs tracking-[0.2em] uppercase font-semibold block mb-2">F&B Operations</span>
         <h2 className="text-3xl font-serif text-white m-0">Restaurant Table Seating Tracker</h2>
         <p className="text-text-muted text-xs md:text-sm mt-2 max-w-3xl leading-relaxed">
-          Overview of fine dining reservations across L'Agape Signature and Carthage Grill. 
-          Monitor peak time cover counts and seat allocations dynamically.
+          Overview of dining reservations across Chief's Market, Mona and La Voile. 
+          Monitor peak-time cover counts and seat allocations dynamically.
         </p>
       </div>
 

@@ -3,7 +3,7 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-const mongoURI = process.env.MONGODB_URI || (process.env.VERCEL ? '' : 'mongodb://localhost:27017/royal-talassa');
+const mongoURI = process.env.MONGODB_URI || (process.env.VERCEL ? '' : 'mongodb://localhost:27017/royal-thalassa-monastir');
 let connectionPromise;
 
 const connectDB = async () => {

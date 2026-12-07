@@ -7,7 +7,7 @@ import { buildNightKeys, calculateStayTotal, parseStayDates, stayRangesOverlap }
 import { sendServerError } from '../utils/httpErrors.js';
 
 const addonRates = {
-  butler: { price: 100, perNight: true },
+  halfboard: { price: 45, perNight: true },
   spa: { price: 50, perNight: true },
   airport: { price: 80, perNight: false }
 };

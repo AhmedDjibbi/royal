@@ -190,7 +190,7 @@ export const Dashboard = ({ setActiveView }) => {
                   onClick={() => setActiveView('admin-rooms')} 
                   className="w-full flex justify-between items-center text-left bg-white/2 border border-white/5 hover:border-brand/40 px-4 py-3.5 rounded-lg text-xs font-semibold text-text-rich hover:bg-brand/5 transition-all duration-300 cursor-pointer"
                 >
-                  <span className="flex items-center gap-2"><BedDouble size={14} className="text-brand" /> Adjust Suite Pricing</span>
+                  <span className="flex items-center gap-2"><BedDouble size={14} className="text-brand" /> Adjust Room Pricing</span>
                   <span>→</span>
                 </button>
                 <button 
@@ -204,7 +204,7 @@ export const Dashboard = ({ setActiveView }) => {
                   onClick={() => setActiveView('admin-events')} 
                   className="w-full flex justify-between items-center text-left bg-white/2 border border-white/5 hover:border-brand/40 px-4 py-3.5 rounded-lg text-xs font-semibold text-text-rich hover:bg-brand/5 transition-all duration-300 cursor-pointer"
                 >
-                  <span className="flex items-center gap-2"><CalendarDays size={14} className="text-brand" /> Publish Resort Events</span>
+                  <span className="flex items-center gap-2"><CalendarDays size={14} className="text-brand" /> Publish Activities & Spaces</span>
                   <span>→</span>
                 </button>
                 <button 
@@ -223,7 +223,7 @@ export const Dashboard = ({ setActiveView }) => {
             <div className="bg-deep/40 border border-white/5 rounded-xl p-4 mt-8 text-xs text-text-muted space-y-2">
               <strong className="text-white block mb-2 font-serif text-sm">System Diagnostics</strong>
               <div className="flex justify-between">
-                <span>Total Suite Types:</span>
+                <span>Room Categories:</span>
                 <strong className="text-text-rich">{rooms.length}</strong>
               </div>
               <div className="flex justify-between">

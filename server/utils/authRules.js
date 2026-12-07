@@ -5,8 +5,8 @@ export const validateGuestAccess = ({ username: rawUsername, roomNumber: rawRoom
   const roomNumber = Number(rawRoomNumber);
 
   if (username.length < 2 || username.length > 100) return { error: 'Enter your name between 2 and 100 characters.' };
-  if (!Number.isInteger(roomNumber) || roomNumber < 101 || roomNumber > 483) {
-    return { error: 'Room number must be between 101 and 483.' };
+  if (!Number.isInteger(roomNumber) || roomNumber < 101 || roomNumber > 399) {
+    return { error: 'Room number must be between 101 and 399.' };
   }
   return { value: { username, roomNumber } };
 };

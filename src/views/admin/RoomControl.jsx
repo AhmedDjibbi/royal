@@ -26,7 +26,7 @@ export const RoomControl = () => {
     <div className="max-w-7xl mx-auto px-8 py-10 animate-fade-in">
       <div className="mb-10">
         <span className="text-brand text-xs tracking-[0.2em] uppercase font-semibold block mb-2">Inventory Management</span>
-        <h2 className="text-3xl font-serif text-white m-0">Suite Availability & Price Control</h2>
+        <h2 className="text-3xl font-serif text-white m-0">Room Availability & Price Control</h2>
         <p className="text-text-muted text-xs md:text-sm mt-2 max-w-3xl leading-relaxed">
           Dynamically tune room rates and toggle stay serviceability states. Price updates instantly flush the Redis 
           caching layer to align client search indexes immediately.
@@ -39,7 +39,7 @@ export const RoomControl = () => {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-white/5 bg-white/2 text-[0.7rem] uppercase tracking-wider text-text-muted">
-                <th className="py-4 px-6 font-semibold">Suite Description</th>
+                <th className="py-4 px-6 font-semibold">Room Description</th>
                 <th className="py-4 px-6 font-semibold">Category</th>
                 <th className="py-4 px-6 font-semibold">Star Rating</th>
                 <th className="py-4 px-6 font-semibold">Dynamic Room Rate</th>
@@ -129,7 +129,7 @@ export const RoomControl = () => {
                       onClick={() => toggleRoomAvailability(room._id || room.id)}
                     >
                       <ShieldAlert size={12} />
-                      {room.available ? 'Block Suite' : 'Activate Suite'}
+                      {room.available ? 'Block Room' : 'Activate Room'}
                     </button>
                   </td>
                 </tr>

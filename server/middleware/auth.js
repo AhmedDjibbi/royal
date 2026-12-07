@@ -12,7 +12,7 @@ const getSecret = () => {
 export const createAccessToken = (user) => jwt.sign(
   { sub: user.id, role: user.role },
   getSecret(),
-  { expiresIn: '12h', issuer: 'royal-talassa-api', audience: 'royal-talassa-client' }
+  { expiresIn: '12h', issuer: 'royal-thalassa-monastir-api', audience: 'royal-thalassa-monastir-client' }
 );
 
 export const requireAuth = async (req, res, next) => {
@@ -21,8 +21,8 @@ export const requireAuth = async (req, res, next) => {
     if (!token) return res.status(401).json({ message: 'Please sign in to continue.' });
 
     const payload = jwt.verify(token, getSecret(), {
-      issuer: 'royal-talassa-api',
-      audience: 'royal-talassa-client'
+      issuer: 'royal-thalassa-monastir-api',
+      audience: 'royal-thalassa-monastir-client'
     });
     const user = await User.findById(payload.sub).select('_id name username roomNumber email role');
     if (!user) return res.status(401).json({ message: 'Your session is no longer valid. Please sign in again.' });

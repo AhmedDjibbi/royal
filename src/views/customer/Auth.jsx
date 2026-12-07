@@ -36,10 +36,10 @@ const Auth = ({ onSuccess }) => {
   return (
     <main className="auth-page">
       <div className="auth-visual">
-        <img src="/images/room_ocean.jpg" alt="Royal Talassa suite with a Mediterranean sea view" />
+        <img src="/images/room_superior.jpg" alt="Royal Thalassa Monastir room with a Mediterranean sea view" />
         <div className="auth-visual-shade" />
         <div className="auth-visual-copy">
-          <span>YOUR TALASSA JOURNEY</span>
+          <span>YOUR THALASSA JOURNEY</span>
           <h1>Your stay,<br /><em>at your fingertips.</em></h1>
           <p>Enter with the name and room number from your reservation. Your guest account is created the first time you sign in.</p>
         </div>
@@ -47,10 +47,10 @@ const Auth = ({ onSuccess }) => {
       <div className="auth-panel">
         <div className="auth-form-wrap">
           <div className="auth-mark"><ShieldCheck size={18} /> PRIVATE GUEST PORTAL</div>
-          <h2>{mode === 'guest' ? 'Welcome to Royal Talassa' : 'Staff access'}</h2>
+          <h2>{mode === 'guest' ? 'Welcome to Royal Thalassa Monastir' : 'Staff access'}</h2>
           <p className="auth-intro">
             {mode === 'guest'
-              ? 'No password needed. Use your name and your room number from 101 to 483.'
+              ? 'No password needed. Use your name and your room number from 101 to 399.'
               : 'Hotel administrators sign in with their provisioned email and password.'}
           </p>
 
@@ -82,14 +82,14 @@ const Auth = ({ onSuccess }) => {
                       autoComplete="off"
                       required
                       min="101"
-                      max="483"
+                      max="399"
                       step="1"
                       value={roomNumber}
                       onChange={(event) => setRoomNumber(event.target.value)}
-                      placeholder="Between 101 and 483"
+                      placeholder="Between 101 and 399"
                     />
                   </div>
-                  <small>Your chamber number, from 101 to 483. An account is created automatically.</small>
+                  <small>Your chamber number, from 101 to 399. An account is created automatically.</small>
                 </label>
               </>
             ) : (
@@ -98,7 +98,7 @@ const Auth = ({ onSuccess }) => {
                   <span>Work email</span>
                   <div className="auth-input">
                     <Mail size={16} />
-                    <input type="email" autoComplete="email" required maxLength="254" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@royaltalassa.com" />
+                    <input type="email" autoComplete="email" required maxLength="254" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
                   </div>
                 </label>
                 <label>

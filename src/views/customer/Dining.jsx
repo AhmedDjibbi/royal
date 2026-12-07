@@ -18,6 +18,16 @@ export const Dining = ({ onRequireAuth }) => {
   const [bookingError, setBookingError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Real service windows published by the hotel.
+  // Chief's Market: 12:30-14:00 lunch, 18:30-21:30 dinner.
+  // Mona: 12:30-14:30 lunch, 19:00-midnight dinner.
+  // La Voile: 12:30-midnight, May-September only.
+  const restName = selectedRest?.name?.toLowerCase() || '';
+  const diningSlots = restName.includes('chief')
+    ? ['12:30', '13:00', '13:30', '18:30', '19:00', '19:30', '20:00', '20:30', '21:00', '21:30']
+    : ['12:30', '13:00', '13:30', '14:00', '14:30', '19:00', '19:30', '20:00', '20:30', '21:00', '21:30', '22:00', '22:30', '23:00'];
+  const isLaVoile = restName.includes('voile');
+
   const handleOpenReservations = (restaurant) => {
     setSelectedRest(restaurant);
     if (restaurant.tables && restaurant.tables.length > 0) {
@@ -45,6 +55,14 @@ export const Dining = ({ onRequireAuth }) => {
     if (parseInt(partySize) > tableObj.size) {
       setBookingError(`This table only accommodates up to ${tableObj.size} guests.`);
       return;
+    }
+
+    if (isLaVoile) {
+      const month = new Date(`${reserveDate}T00:00:00`).getMonth();
+      if (month < 4 || month > 8) {
+        setBookingError('La Voile is a seasonal beach restaurant, open May to September. Please choose an in-season date.');
+        return;
+      }
     }
 
     setIsSubmitting(true);
@@ -98,10 +116,10 @@ export const Dining = ({ onRequireAuth }) => {
     <div className="max-w-7xl mx-auto px-8 py-12 animate-fade-in">
       <div className="text-center mb-16">
         <span className="text-brand text-xs tracking-[0.2em] uppercase font-semibold block mb-3">Gastronomy & Dining</span>
-        <h2 className="text-4xl font-serif text-white mb-6">Signature Dining Terraces</h2>
+        <h2 className="text-4xl font-serif text-white mb-6">Three Tables by the Sea</h2>
         <p className="text-text-muted max-w-2xl mx-auto text-sm md:text-base leading-relaxed">
-          Explore the rich culinary heritage of Skanes Coast. Experience premium seafood catching at L'Agape terrace 
-          or authentic Tunisian claypot cuisines inside our palace patio at Carthage Grill.
+          Chief's Market for generous buffets beside the pool, Mona for modern à la carte and a Japanese corner, and La Voile
+          for dining with your feet in the water on the private beach.
         </p>
       </div>
 
@@ -119,6 +137,11 @@ export const Dining = ({ onRequireAuth }) => {
                 <span className="text-brand text-xs tracking-wider font-semibold uppercase block mb-2">
                   {restaurant.cuisine}
                 </span>
+                {restaurant.hours && (
+                  <span className="flex items-center gap-1.5 text-[0.7rem] text-text-dim mb-2">
+                    <Clock size={11} className="text-brand" /> {restaurant.hours}
+                  </span>
+                )}
                 <h3 className="text-2xl font-serif text-white mb-3">{restaurant.name}</h3>
                 <p className="text-text-muted text-sm leading-relaxed mb-6">
                   {restaurant.description}
@@ -179,6 +202,9 @@ export const Dining = ({ onRequireAuth }) => {
                   value={reserveDate}
                   onChange={(e) => setReserveDate(e.target.value)}
                 />
+                {isLaVoile && (
+                  <span className="text-[0.68rem] text-brand">La Voile is open May–September only.</span>
+                )}
               </div>
 
               {/* Table Selector */}
@@ -206,12 +232,11 @@ export const Dining = ({ onRequireAuth }) => {
                     value={reserveTime}
                     onChange={(e) => setReserveTime(e.target.value)}
                   >
-                    <option value="19:00" className="bg-deep text-white">19:00 (Sunset View)</option>
-                    <option value="19:30" className="bg-deep text-white">19:30 (Sunset View)</option>
-                    <option value="20:00" className="bg-deep text-white">20:00 (Prime Dinner)</option>
-                    <option value="20:30" className="bg-deep text-white">20:30 (Prime Dinner)</option>
-                    <option value="21:00" className="bg-deep text-white">21:00 (Late Seating)</option>
-                    <option value="21:30" className="bg-deep text-white">21:30 (Late Seating)</option>
+                    {diningSlots.map(slot => (
+                      <option key={slot} value={slot} className="bg-deep text-white">
+                        {slot} ({slot < '15:00' ? 'Lunch' : 'Dinner'})
+                      </option>
+                    ))}
                   </select>
                 </div>
 

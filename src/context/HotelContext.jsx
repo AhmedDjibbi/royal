@@ -1,4 +1,4 @@
-import { createContext, useState, useContext, useEffect, useCallback } from 'react';
+﻿import { createContext, useState, useContext, useEffect, useCallback } from 'react';
 import api from '../services/api.js';
 import { useUser } from './UserContext.jsx';
 
@@ -8,66 +8,222 @@ const HotelContext = createContext();
 const offlineRooms = [
   {
     _id: "off_r1",
-    name: "Suite with Jacuzzi (Offline Mode)",
-    type: "Suite",
-    description: "Our premier signature suite, featuring a private heated jacuzzi tub, spacious living area, and premium 24/7 butler service.",
-    price: 650,
-    rating: 4.9,
-    image: "/images/room_royal_suite.jpg",
-    maxGuests: 4,
-    features: ["Private Jacuzzi", "Sea View", "24/7 Butler", "King Bed"],
+    name: "Single Room with Garden View",
+    type: "Room",
+    description: "Single room with a garden view, for one guest.",
+    price: 120,
+    rating: 4.7,
+    image: "/images/room_single_garden.jpg",
+    maxGuests: 1,
+    features: ["Single occupancy", "Garden view"],
     available: true,
     bookings: []
   },
   {
     _id: "off_r2",
-    name: "Luxurious Suite without Jacuzzi (Offline Mode)",
-    type: "Suite",
-    description: "An exceptionally spacious and luxurious suite decorated with bespoke furniture, featuring a separate living salon and panoramic views.",
-    price: 450,
-    rating: 4.8,
-    image: "/images/room_presidential_suite.jpg",
-    maxGuests: 4,
-    features: ["Ocean View", "Spacious Salon", "VIP Access", "King Bed"],
+    name: "Single Room with Sea View",
+    type: "Room",
+    description: "Single room with a sea view, for one guest.",
+    price: 120,
+    rating: 4.7,
+    image: "/images/room_single_sea.jpg",
+    maxGuests: 1,
+    features: ["Single occupancy", "Sea view"],
     available: true,
     bookings: []
   },
   {
     _id: "off_r3",
-    name: "Standard Garden View (Offline Mode)",
+    name: "Single Room with Sea and Pool View",
     type: "Room",
-    description: "Charming standard guest room offering peaceful views of our lush landscaped hotel gardens, complete with a private terrace or balcony.",
-    price: 180,
-    rating: 4.5,
-    image: "/images/room_skanes_garden.jpg",
-    maxGuests: 2,
-    features: ["Garden View", "Terrace/Balcony", "Free Wi-Fi", "King Bed"],
+    description: "Single room with a sea and pool view, for one guest.",
+    price: 120,
+    rating: 4.7,
+    image: "/images/room_single_sea_pool.jpg",
+    maxGuests: 1,
+    features: ["Single occupancy", "Sea view", "Pool view"],
     available: true,
     bookings: []
   },
   {
     _id: "off_r4",
-    name: "Standard Pool View (Offline Mode)",
+    name: "Superior Single Room with Garden View",
     type: "Room",
-    description: "Elegant standard guest room featuring a private balcony with direct, scenic views of the central swimming pool.",
-    price: 220,
-    rating: 4.6,
-    image: "/images/room_executive_sea.jpg",
-    maxGuests: 2,
-    features: ["Pool View", "Private Balcony", "Free Wi-Fi", "Double Bed"],
+    description: "Superior single room with a garden view, for one guest.",
+    price: 150,
+    rating: 4.8,
+    image: "/images/room_superior_single_garden.jpg",
+    maxGuests: 1,
+    features: ["Superior single occupancy", "Garden view"],
     available: true,
     bookings: []
   },
   {
     _id: "off_r5",
-    name: "Standard Garden View Piscine (Offline Mode)",
+    name: "Superior Single Room with Sea View",
     type: "Room",
-    description: "Comfortable guest room perfectly positioned to offer views of both our serene gardens and the central swimming pool.",
-    price: 250,
-    rating: 4.7,
-    image: "/images/room_skanes_garden.jpg",
+    description: "Superior single room with a sea view, for one guest.",
+    price: 150,
+    rating: 4.8,
+    image: "/images/room_superior_single_sea.jpg",
+    maxGuests: 1,
+    features: ["Superior single occupancy", "Sea view"],
+    available: true,
+    bookings: []
+  },
+  {
+    _id: "off_r6",
+    name: "Superior Single Room with Sea and Pool View",
+    type: "Room",
+    description: "Superior single room with a sea and pool view, for one guest.",
+    price: 150,
+    rating: 4.8,
+    image: "/images/room_superior_single_sea_pool.jpg",
+    maxGuests: 1,
+    features: ["Superior single occupancy", "Sea view", "Pool view"],
+    available: true,
+    bookings: []
+  },
+  {
+    _id: "off_r7",
+    name: "Double Room with Garden View",
+    type: "Room",
+    description: "Double room with a garden view, for two guests.",
+    price: 200,
+    rating: 4.8,
+    image: "/images/room_double_garden.jpg",
     maxGuests: 2,
-    features: ["Garden & Pool View", "Private Balcony", "Hammam Shower", "King Bed"],
+    features: ["Double occupancy", "Garden view"],
+    available: true,
+    bookings: []
+  },
+  {
+    _id: "off_r8",
+    name: "Double Room with Sea and Pool View",
+    type: "Room",
+    description: "Double room with a sea and pool view, for two guests.",
+    price: 200,
+    rating: 4.8,
+    image: "/images/room_double_sea_pool.jpg",
+    maxGuests: 2,
+    features: ["Double occupancy", "Sea view", "Pool view"],
+    available: true,
+    bookings: []
+  },
+  {
+    _id: "off_r9",
+    name: "Superior Double Room with Garden View",
+    type: "Room",
+    description: "Superior double room with a garden view, for two guests.",
+    price: 250,
+    rating: 4.9,
+    image: "/images/room_superior_garden.jpg",
+    maxGuests: 2,
+    features: ["Superior double occupancy", "Garden view"],
+    available: true,
+    bookings: []
+  },
+  {
+    _id: "off_r10",
+    name: "Superior Double Room with Sea and Pool View",
+    type: "Room",
+    description: "Superior double room with a sea and pool view, for two guests.",
+    price: 250,
+    rating: 4.9,
+    image: "/images/room_superior_sea_pool.jpg",
+    maxGuests: 2,
+    features: ["Superior double occupancy", "Sea view", "Pool view"],
+    available: true,
+    bookings: []
+  },
+  {
+    _id: "off_r11",
+    name: "Superior Double Room with Sea View",
+    type: "Room",
+    description: "Superior double room with a sea view, for two guests.",
+    price: 250,
+    rating: 4.9,
+    image: "/images/room_superior_sea.jpg",
+    maxGuests: 2,
+    features: ["Superior double occupancy", "Sea view"],
+    available: true,
+    bookings: []
+  },
+  {
+    _id: "off_r12",
+    name: "Prestige Suite with Jacuzzi",
+    type: "Suite",
+    description: "Prestige suite with a jacuzzi, for two guests. Adult only.",
+    price: 900,
+    rating: 5.0,
+    image: "/images/room_prestige_jacuzzi.jpg",
+    maxGuests: 2,
+    features: ["Prestige suite", "Jacuzzi", "Adult only"],
+    available: true,
+    bookings: []
+  },
+  {
+    _id: "off_r13",
+    name: "Prestige Suite without Jacuzzi",
+    type: "Suite",
+    description: "Prestige suite without a jacuzzi, for two guests. Adult only.",
+    price: 850,
+    rating: 5.0,
+    image: "/images/room_prestige_nojacuzzi.jpg",
+    maxGuests: 2,
+    features: ["Prestige suite", "Adult only"],
+    available: true,
+    bookings: []
+  },
+  {
+    _id: "off_r14",
+    name: "Double Room with Sea View (Latérale)",
+    type: "Room",
+    description: "Double room with a lateral sea view, for two guests.",
+    price: 200,
+    rating: 4.8,
+    image: "/images/room_double_sea_lateral.jpg",
+    maxGuests: 2,
+    features: ["Double occupancy", "Sea view", "Latérale view"],
+    available: true,
+    bookings: []
+  },
+  {
+    _id: "off_r15",
+    name: "Executive Suite with Sea View",
+    type: "Suite",
+    description: "Executive suite with a sea view, for two guests.",
+    price: 420,
+    rating: 5.0,
+    image: "/images/room_executive_sea.jpg",
+    maxGuests: 2,
+    features: ["Executive suite", "Sea view"],
+    available: true,
+    bookings: []
+  },
+  {
+    _id: "off_r16",
+    name: "Triple Room with Pool View",
+    type: "Room",
+    description: "Triple room with a pool view, for three guests.",
+    price: 320,
+    rating: 4.8,
+    image: "/images/room_triple_pool.jpg",
+    maxGuests: 3,
+    features: ["Triple occupancy", "Pool view"],
+    available: true,
+    bookings: []
+  },
+  {
+    _id: "off_r17",
+    name: "Triple Room with Garden View",
+    type: "Room",
+    description: "Triple room with a garden view, for three guests.",
+    price: 320,
+    rating: 4.8,
+    image: "/images/room_triple_garden.jpg",
+    maxGuests: 3,
+    features: ["Triple occupancy", "Garden view"],
     available: true,
     bookings: []
   }
@@ -76,13 +232,36 @@ const offlineRooms = [
 const offlineDining = [
   {
     _id: "off_d1",
-    name: "La Voile (Offline)",
-    cuisine: "Mediterranean & Seafood A La Carte",
-    description: "Direct beachfront dining offering freshly caught Mediterranean fish, grilled specialties, and premium wines right by the surf.",
+    name: "Chief's Market",
+    cuisine: "International buffet",
+    hours: "Breakfast 07:00–10:00 · Lunch 12:30–14:00 · Dinner 18:30–21:30",
+    description: "The hotel's main restaurant, overlooking the central pool with a covered terrace, serving Tunisian, Japanese and Italian dishes at breakfast, lunch and dinner.",
+    image: "/images/restaurant_chiefs_market.jpg",
+    tables: [
+      { id: 101, label: "Pool-view table (2 Guest Limit)", size: 2, bookedSlots: [] },
+      { id: 102, label: "Covered terrace table (4 Guest Limit)", size: 4, bookedSlots: [] }
+    ]
+  },
+  {
+    _id: "off_d2",
+    name: "Mona",
+    cuisine: "Mediterranean à la carte & Japanese corner",
+    hours: "Lunch 12:30–14:30 · Dinner 19:00–midnight",
+    description: "Modern ground-floor restaurant facing the outdoor pool, with Tunisian à la carte dishes and a Japanese corner.",
+    image: "/images/restaurant_mona.jpg",
+    tables: [
+      { id: 201, label: "Pool-facing table (4 Guest Limit)", size: 4, bookedSlots: [] }
+    ]
+  },
+  {
+    _id: "off_d3",
+    name: "La Voile",
+    cuisine: "Beachfront Mediterranean & seafood",
+    hours: "12:30–midnight · May–September",
+    description: "Dining with your feet in the water on the private beach, May to September, with grilled seafood, Tunisian mezze and pizzas.",
     image: "/images/restaurant_la_voile.jpg",
     tables: [
-      { id: 101, label: "VIP Sea Window (2 Guest Limit)", size: 2, bookedSlots: [] },
-      { id: 102, label: "Sea Terrace Alcove (4 Guest Limit)", size: 4, bookedSlots: [] }
+      { id: 301, label: "Feet-in-the-water table (2 Guest Limit)", size: 2, bookedSlots: [] }
     ]
   }
 ];
@@ -90,69 +269,135 @@ const offlineDining = [
 const offlineEvents = [
   {
     _id: "off_e1",
-    name: "Mediterranean Summer Gala (Offline)",
+    name: "Salle Athéna",
     type: "Event",
-    category: "Galas & Dining",
-    description: "An exclusive beachfront gala evening under the stars featuring world-class live musicians, gourmet Tunisian seafood pairings, and a grand fireworks show.",
-      date: "2027-06-15",
-    time: "20:00 - Midnight",
-    capacity: 150,
-    registered: ["Sophia Loren"],
-    image: "/images/event_gala.jpg"
+    category: "Meetings & Events",
+    description: "The largest of the hotel's five event rooms, opening onto the reception hall, with natural daylight and full AV equipment. Up to 400 people.",
+    date: "Year-round",
+    time: "By arrangement",
+    capacity: 400,
+    price: 0,
+    registered: [],
+    image: "/images/event_salle_athena.jpg"
   },
   {
     _id: "off_e2",
-    name: "Thalasso Wellness Summit (Offline)",
+    name: "Salle Aphrodite",
     type: "Event",
-    category: "Wellness Conferences",
-    description: "A weekend of marine therapy, holistic health, and mindful coastal living.",
-    date: "2027-07-02",
-    time: "09:00 - 18:00",
-    price: 90,
-    capacity: 80,
+    category: "Meetings & Events",
+    description: "Third-floor meeting room with a Mediterranean view, suited to seaside seminars and incentive groups. Up to 100 people.",
+    date: "Year-round",
+    time: "By arrangement",
+    price: 0,
+    capacity: 100,
     registered: [],
-    image: "/images/event_summit.jpg"
+    image: "/images/event_salle_aphrodite.jpg"
+  },
+  {
+    _id: "off_e3",
+    name: "Salle Adonis",
+    type: "Event",
+    category: "Meetings & Events",
+    description: "Quiet, light-filled room with a sea view for meetings and presentations. Up to 50 people.",
+    date: "Year-round",
+    time: "By arrangement",
+    price: 0,
+    capacity: 50,
+    registered: [],
+    image: "/images/event_salle_adonis.jpg"
+  },
+  {
+    _id: "off_e4",
+    name: "Salle Arès",
+    type: "Event",
+    category: "Meetings & Events",
+    description: "Sub-commission room with a sea view for board meetings and small corporate seminars. Up to 30 people.",
+    date: "Year-round",
+    time: "By arrangement",
+    price: 0,
+    capacity: 30,
+    registered: [],
+    image: "/images/event_salle_ares.jpg"
+  },
+  {
+    _id: "off_e5",
+    name: "Salle Achille",
+    type: "Event",
+    category: "Meetings & Events",
+    description: "Sub-commission room with a sea view for small incentives and breakouts. Up to 20 people.",
+    date: "Year-round",
+    time: "By arrangement",
+    price: 0,
+    capacity: 20,
+    registered: [],
+    image: "/images/event_salle_achille.jpg"
   }
 ];
 
 const offlineActivities = [
   {
     _id: "off_a1",
-    name: "Royal Elyssa Thalasso & Spa (Offline)",
+    name: "Royal Elyssa Thalasso & Spa",
     type: "Activity",
     category: "Thalassotherapy & Wellness",
-    description: "Rejuvenating thalassotherapy treatments, marine hydrotherapy seawater pools, and luxury multi-sensory hammams in our world-renowned wellness center.",
+    description: "The 16,500 m² spa linked directly to the hotel: Thal'Ion seawater treatments, L'Usine fitness and Eric Zemmour hair and beauty. Indoor pool heated November–March.",
     date: "Daily",
-    time: "09:00 - 20:00",
+    time: "Indoor pool 10:00 - 18:00",
     price: 75,
-    capacity: 15,
-    registered: ["Sophia Loren"],
+    capacity: 20,
+    registered: [],
     image: "/images/activity_spa.jpg"
+  },
+  {
+    _id: "off_a2",
+    name: "Mini-Club",
+    type: "Activity",
+    category: "Family",
+    description: "Mini-Club for ages 4–10 on the lawn facing the sea, with professional animators.",
+    date: "Daily",
+    time: "09:30 - 12:30 & 14:00 - 18:00",
+    price: 0,
+    capacity: 40,
+    registered: [],
+    image: "/images/activity_miniclub.jpg"
+  },
+  {
+    _id: "off_a3",
+    name: "Sports & animation",
+    type: "Activity",
+    category: "Sports & animation",
+    description: "Animation-team aquagym, water-polo and basket-polo, beach volley on the 300 m private beach, pétanque, darts, three tennis courts, table tennis and mini-golf.",
+    date: "Daily",
+    time: "See the animation board",
+    price: 0,
+    capacity: 60,
+    registered: [],
+    image: "/images/activity_beach.jpg"
   }
 ];
 
 const offlineReviews = [
   {
     _id: "off_rv1",
-    guestName: "Elena Rostova",
+    guestName: "Claire Martin",
     rating: 5,
     category: "Service",
-    comment: "The butler service in the Royal Ocean Suite was absolutely flawless. They anticipated every single need we had during our anniversary stay!",
-    date: "2026-05-20"
+    comment: "The Royal Elyssa thalasso centre is extraordinary — 16,500 m² of seawater treatments and a perfect heated indoor pool.",
+    date: "2026-11-20"
   }
 ];
 
 const offlineReclamations = [
   {
     _id: "off_rec1",
-    guestName: "Sophia Loren",
-    roomNumber: "Suite 304",
+    guestName: "Claire Martin",
+    roomNumber: "Room 214",
     category: "Maintenance",
     urgency: "Medium",
-    description: "The private balcony hot tub heater is not reaching the requested 38°C temperature.",
+    description: "The air conditioning in the room is not cooling properly.",
     status: "In Progress",
-    date: "2026-05-26",
-    response: "Maintenance team dispatched. Heating element being replaced."
+    date: "2026-11-26",
+    response: "Maintenance team dispatched. Cooling unit being checked."
   }
 ];
 
@@ -202,12 +447,12 @@ export const HotelProvider = ({ children }) => {
       setIsOfflineMode(true);
       
       // Load offline states from localStorage if available, otherwise use seeds
-      const localRooms = localStorage.getItem('rt_off_rooms');
-      const localDining = localStorage.getItem('rt_off_dining');
-      const localEvents = localStorage.getItem('rt_off_events');
-      const localAct = localStorage.getItem('rt_off_activities');
-      const localReviews = localStorage.getItem('rt_off_reviews');
-      const localRec = localStorage.getItem('rt_off_reclamations');
+      const localRooms = localStorage.getItem('rtm_off_rooms');
+      const localDining = localStorage.getItem('rtm_off_dining');
+      const localEvents = localStorage.getItem('rtm_off_events');
+      const localAct = localStorage.getItem('rtm_off_activities');
+      const localReviews = localStorage.getItem('rtm_off_reviews');
+      const localRec = localStorage.getItem('rtm_off_reclamations');
 
       if (localRooms) setRooms(JSON.parse(localRooms));
       if (localDining) setDining(JSON.parse(localDining));
@@ -227,12 +472,12 @@ export const HotelProvider = ({ children }) => {
   // Update offline localStorage whenever states change in offline mode
   useEffect(() => {
     if (isOfflineMode) {
-      localStorage.setItem('rt_off_rooms', JSON.stringify(rooms));
-      localStorage.setItem('rt_off_dining', JSON.stringify(dining));
-      localStorage.setItem('rt_off_events', JSON.stringify(events));
-      localStorage.setItem('rt_off_activities', JSON.stringify(activities));
-      localStorage.setItem('rt_off_reviews', JSON.stringify(reviews));
-      localStorage.setItem('rt_off_reclamations', JSON.stringify(reclamations));
+      localStorage.setItem('rtm_off_rooms', JSON.stringify(rooms));
+      localStorage.setItem('rtm_off_dining', JSON.stringify(dining));
+      localStorage.setItem('rtm_off_events', JSON.stringify(events));
+      localStorage.setItem('rtm_off_activities', JSON.stringify(activities));
+      localStorage.setItem('rtm_off_reviews', JSON.stringify(reviews));
+      localStorage.setItem('rtm_off_reclamations', JSON.stringify(reclamations));
     }
   }, [rooms, dining, events, activities, reviews, reclamations, isOfflineMode]);
 
@@ -244,7 +489,7 @@ export const HotelProvider = ({ children }) => {
     if (isOfflineMode) {
       const newB = { id: Date.now(), guestName, checkIn, checkOut, guestsCount: parseInt(guestsCount), totalAmount, addons };
       setRooms(prev => prev.map(r => (r._id || r.id) === roomId ? { ...r, bookings: [...(r.bookings || []), newB] } : r));
-      return { message: 'Booking logged (offline)', booking: newB };
+      return { message: 'Booking logged', booking: newB };
     }
     
     const res = await api.createBooking({ roomId, checkIn, checkOut, guestsCount, totalAmount, addons });
@@ -272,7 +517,7 @@ export const HotelProvider = ({ children }) => {
         }
         return rest;
       }));
-      return { message: 'Table reserved (offline)' };
+      return { message: 'Table reserved' };
     }
 
     const res = await api.reserveTable({ restaurantId, tableId, date, time, partySize });
@@ -289,7 +534,7 @@ export const HotelProvider = ({ children }) => {
         }
         return a;
       }));
-      return { message: 'Activity registered (offline)' };
+      return { message: 'Activity registered' };
     }
 
     const res = await api.registerForEvent(activityId);
@@ -306,7 +551,7 @@ export const HotelProvider = ({ children }) => {
         }
         return e;
       }));
-      return { message: 'Event registered (offline)' };
+      return { message: 'Event registered' };
     }
 
     const res = await api.registerForEvent(eventId);
@@ -319,7 +564,7 @@ export const HotelProvider = ({ children }) => {
     if (isOfflineMode) {
       const newR = { _id: Date.now().toString(), guestName, rating, category, comment, date: new Date().toISOString().split('T')[0] };
       setReviews(prev => [newR, ...prev]);
-      return { message: 'Review added (offline)' };
+      return { message: 'Review added' };
     }
 
     const res = await api.addReview({ rating, category, comment });
@@ -332,7 +577,7 @@ export const HotelProvider = ({ children }) => {
     if (isOfflineMode) {
       const newT = { _id: Date.now().toString(), guestName, roomNumber, category, urgency, description, status: 'Pending', date: new Date().toISOString().split('T')[0], response: '' };
       setReclamations(prev => [newT, ...prev]);
-      return { message: 'Ticket logged (offline)' };
+      return { message: 'Ticket logged' };
     }
 
     const res = await api.addReclamation({ roomNumber, category, urgency, description });

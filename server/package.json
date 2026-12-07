@@ -1,7 +1,7 @@
 {
-  "name": "royal-talassa-server",
+  "name": "royal-thalassa-monastir-server",
   "version": "1.0.0",
-  "description": "Full-stack MVC Backend for Royal Talassa Hotel Management App",
+  "description": "Full-stack MVC Backend for the Royal Thalassa Monastir Hotel Management App",
   "main": "server.js",
   "type": "module",
   "scripts": {
