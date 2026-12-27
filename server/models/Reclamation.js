@@ -1,42 +1,73 @@
-import mongoose from 'mongoose';
+import { all, get, run, toId } from '../config/db.js';
 
-const reclamationSchema = new mongoose.Schema({
-  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', index: true },
-  guestName: {
-    type: String,
-    required: [true, 'Guest name is required'],
-    trim: true
-  },
-  roomNumber: {
-    type: String,
-    required: [true, 'Room or suite number is required']
-  },
-  category: {
-    type: String,
-    required: [true, 'Complaint category is required'],
-    enum: ['Maintenance', 'Housekeeping', 'Rooms', 'Dining', 'Other']
-  },
-  urgency: {
-    type: String,
-    required: [true, 'Urgency priority is required'],
-    enum: ['Low', 'Medium', 'High']
-  },
-  description: {
-    type: String,
-    required: [true, 'Complaint description is required']
-  },
-  status: {
-    type: String,
-    default: 'Pending',
-    enum: ['Pending', 'In Progress', 'Resolved']
-  },
-  response: {
-    type: String,
-    default: ''
-  }
-}, {
-  timestamps: true
-});
+const now = () => new Date().toISOString();
 
-const Reclamation = mongoose.model('Reclamation', reclamationSchema);
-export default Reclamation;
+const mapReclamation = (row) => {
+  if (!row) return null;
+  return {
+    id: row.id,
+    _id: row.id,
+    userId: row.user_id ?? null,
+    guestName: row.guest_name,
+    roomNumber: row.room_number,
+    category: row.category,
+    urgency: row.urgency,
+    description: row.description,
+    status: row.status,
+    response: row.response || '',
+    date: (row.created_at || '').slice(0, 10),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  };
+};
+
+export const listReclamations = async ({ userId = null } = {}) => {
+  const id = userId === null ? null : toId(userId);
+  if (userId !== null && !id) return [];
+  const rows = userId === null
+    ? await all('SELECT * FROM reclamations ORDER BY created_at DESC, id DESC')
+    : await all('SELECT * FROM reclamations WHERE user_id = ? ORDER BY created_at DESC, id DESC', [id]);
+  return rows.map(mapReclamation);
+};
+
+export const findReclamationById = async (value) => {
+  const id = toId(value);
+  if (!id) return null;
+  return mapReclamation(await get('SELECT * FROM reclamations WHERE id = ?', [id]));
+};
+
+export const createReclamation = async ({
+  guestName, userId = null, roomNumber, category, urgency, description, status = 'Pending', response = ''
+}) => {
+  const timestamp = now();
+  const result = await run(
+    `INSERT INTO reclamations
+     (user_id, guest_name, room_number, category, urgency, description, status, response, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [toId(userId), String(guestName).trim(), roomNumber, category, urgency, description, status, response, timestamp, timestamp]
+  );
+  return findReclamationById(result.lastInsertRowid);
+};
+
+export const updateReclamation = async (value, { status, response }) => {
+  const id = toId(value);
+  if (!id) return null;
+  const existing = await findReclamationById(id);
+  if (!existing) return null;
+  await run('UPDATE reclamations SET status = ?, response = ?, updated_at = ? WHERE id = ?', [
+    status,
+    response === undefined ? existing.response : response,
+    now(),
+    id
+  ]);
+  return findReclamationById(id);
+};
+
+export const countReclamations = async () => {
+  const row = await get('SELECT COUNT(*) AS count FROM reclamations');
+  return Number(row?.count || 0);
+};
+
+export const clearReclamations = async () => {
+  await run('DELETE FROM reclamations');
+};

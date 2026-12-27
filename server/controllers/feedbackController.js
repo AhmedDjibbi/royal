@@ -1,5 +1,5 @@
-import Review from '../models/Review.js';
-import Reclamation from '../models/Reclamation.js';
+import { createReview, listApprovedReviews } from '../models/Review.js';
+import { createReclamation, findReclamationById, listReclamations, updateReclamation } from '../models/Reclamation.js';
 import { cacheGet, cacheSet, cacheFlush } from '../config/redis.js';
 import { sendServerError } from '../utils/httpErrors.js';
 
@@ -11,16 +11,16 @@ export const getReviews = async (req, res) => {
     // 1. Try reading cache
     const cachedData = await cacheGet(cacheKey);
     if (cachedData) {
-      return res.status(200).json({ source: 'Redis Cache', data: cachedData });
+      return res.status(200).json({ source: 'In-Memory Cache', data: cachedData });
     }
 
-    // 2. Query MongoDB for approved reviews
-    const reviews = await Review.find({ approved: true }).sort({ createdAt: -1 });
+    // 2. Query SQLite for approved reviews
+    const reviews = await listApprovedReviews();
 
-    // 3. Save queried data to Redis Cache
+    // 3. Save queried data to cache
     await cacheSet(cacheKey, reviews, 3600);
 
-    return res.status(200).json({ source: 'MongoDB Database', data: reviews });
+    return res.status(200).json({ source: 'SQLite Database', data: reviews });
   } catch (error) {
     return sendServerError(res, 'Error loading reviews.', error);
   }
@@ -40,15 +40,13 @@ export const addReview = async (req, res) => {
       return res.status(400).json({ message: 'Review rating, category, or comment is invalid.' });
     }
 
-    const newReview = new Review({
+    const newReview = await createReview({
       guestName: req.user.name,
-      rating: parseInt(rating),
+      rating: parseInt(rating, 10),
       category,
       comment,
       approved: true // Auto-approved for seamless demo
     });
-
-    await newReview.save();
 
     // Invalidate reviews cache
     await cacheFlush('rt:reviews');
@@ -65,8 +63,9 @@ export const addReview = async (req, res) => {
 // GET all reclamations (Private to user or admin dashboard, no cache)
 export const getReclamations = async (req, res) => {
   try {
-    const filter = req.user.role === 'admin' ? {} : { userId: req.user._id };
-    const reclamations = await Reclamation.find(filter).sort({ createdAt: -1 });
+    const reclamations = await listReclamations({
+      userId: req.user.role === 'admin' ? null : req.user.id
+    });
     return res.status(200).json({ reclamations });
   } catch (error) {
     return sendServerError(res, 'Error loading complaint tickets.', error);
@@ -88,16 +87,14 @@ export const addReclamation = async (req, res) => {
       return res.status(400).json({ message: 'Service request details are invalid.' });
     }
 
-    const newTicket = new Reclamation({
+    const newTicket = await createReclamation({
       guestName: req.user.name,
-      userId: req.user._id,
+      userId: req.user.id,
       roomNumber: guestRoom,
       category,
       urgency,
       description
     });
-
-    await newTicket.save();
 
     return res.status(201).json({
       message: 'Complaint logged successfully. The hotel administration will respond shortly.',
@@ -121,17 +118,12 @@ export const resolveReclamation = async (req, res) => {
       return res.status(400).json({ message: 'Processing status is invalid.' });
     }
 
-    const ticket = await Reclamation.findById(id);
-    if (!ticket) {
+    const existing = await findReclamationById(id);
+    if (!existing) {
       return res.status(404).json({ message: 'Complaint ticket not found.' });
     }
 
-    ticket.status = status;
-    if (response !== undefined) {
-      ticket.response = response;
-    }
-
-    await ticket.save();
+    const ticket = await updateReclamation(existing.id, { status, response });
 
     return res.status(200).json({
       message: 'Complaint ticket status adjusted successfully.',

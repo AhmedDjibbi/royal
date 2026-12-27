@@ -1,80 +1,35 @@
-import { createClient } from 'redis';
-import dotenv from 'dotenv';
+// Lightweight in-process cache with TTL. Redis is no longer required.
+const cache = new Map();
+let isCacheActive = true;
 
-dotenv.config();
-
-const redisUrl = process.env.REDIS_URL || 'redis://localhost:6379';
-let redisClient = null;
-let isRedisConnected = false;
-
-if (process.env.VERCEL) {
-  console.log('ℹ️ Redis cache is disabled for this Vercel deployment.');
-} else {
-  try {
-    redisClient = createClient({
-      url: redisUrl,
-      socket: {
-        connectTimeout: 2000,
-        // Redis is optional. Stop retrying quickly so the API can start and use MongoDB.
-        reconnectStrategy: (retries) => (retries >= 2 ? false : 250)
-      }
-    });
-
-    redisClient.on('error', (err) => {
-      if (isRedisConnected) console.warn('⚠️  Redis Client Connection Error:', err.message);
-      isRedisConnected = false;
-    });
-
-    redisClient.on('connect', () => {
-      console.log('⚡ Redis Cache Server Connected Successfully!');
-      isRedisConnected = true;
-    });
-
-    // Connect in the background: an unavailable Redis must never block API startup.
-    redisClient.connect().catch(() => {
-      isRedisConnected = false;
-      console.warn('⚠️  Redis is unavailable. The API will use direct MongoDB queries.');
-    });
-  } catch (error) {
-    console.warn('⚠️  Could not initialize Redis client:', error.message);
-    isRedisConnected = false;
+const readEntry = (key) => {
+  const entry = cache.get(key);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    cache.delete(key);
+    return null;
   }
-}
+  return entry.value;
+};
 
-// Resilient API wrappers for redis keys
 export const cacheSet = async (key, value, durationSeconds = 3600) => {
-  if (!isRedisConnected || !redisClient) return false;
-  try {
-    await redisClient.setEx(key, durationSeconds, JSON.stringify(value));
-    return true;
-  } catch (err) {
-    console.error(`Error setting Redis key ${key}:`, err);
-    return false;
-  }
+  cache.set(key, {
+    value: JSON.parse(JSON.stringify(value)),
+    expiresAt: Date.now() + durationSeconds * 1000
+  });
+  return true;
 };
 
 export const cacheGet = async (key) => {
-  if (!isRedisConnected || !redisClient) return null;
-  try {
-    const data = await redisClient.get(key);
-    return data ? JSON.parse(data) : null;
-  } catch (err) {
-    console.error(`Error getting Redis key ${key}:`, err);
-    return null;
-  }
+  const value = readEntry(key);
+  return value === undefined ? null : value;
 };
 
 export const cacheFlush = async (key) => {
-  if (!isRedisConnected || !redisClient) return false;
-  try {
-    await redisClient.del(key);
-    console.log(`🧹 Cache cleared for key: "${key}"`);
-    return true;
-  } catch (err) {
-    console.error(`Error flushing Redis key ${key}:`, err);
-    return false;
-  }
+  cache.delete(key);
+  return true;
 };
 
-export { redisClient, isRedisConnected };
-export default redisClient;
+export { isCacheActive };
+export const isRedisConnected = isCacheActive;
+export default cache;

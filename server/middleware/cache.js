@@ -1,8 +1,8 @@
 import { cacheGet, cacheSet } from '../config/redis.js';
 
 /**
- * Highly reusable Redis Cache Middleware for Express JSON routes.
- * @param {string} cacheKey - The Redis key prefix to cache responses under.
+ * Reusable in-memory cache middleware for Express JSON routes.
+ * @param {string} cacheKey - The cache key prefix to cache responses under.
  * @param {number} durationSeconds - Expiration duration. Defaults to 3600 (1 hour).
  */
 export const checkCache = (cacheKey, durationSeconds = 3600) => {
@@ -11,10 +11,10 @@ export const checkCache = (cacheKey, durationSeconds = 3600) => {
       const data = await cacheGet(cacheKey);
       if (data) {
         // Cache Hit! return the data directly
-        return res.status(200).json({ source: 'Redis Cache (Middleware)', data });
+        return res.status(200).json({ source: 'In-Memory Cache (Middleware)', data });
       }
 
-      // Cache Miss! Intercept res.send to capture database query results and save to Redis
+      // Cache Miss! Intercept res.send to capture database query results and cache them
       const originalSend = res.json;
       res.json = function (body) {
         res.json = originalSend; // Restore original function

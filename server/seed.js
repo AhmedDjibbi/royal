@@ -1,17 +1,16 @@
-﻿import mongoose from 'mongoose';
-import dotenv from 'dotenv';
-import Room from './models/Room.js';
-import Booking from './models/Booking.js';
-import Restaurant from './models/Restaurant.js';
-import Review from './models/Review.js';
-import Reclamation from './models/Reclamation.js';
-import Event from './models/Event.js';
-import User from './models/User.js';
+﻿import dotenv from 'dotenv';
 import bcrypt from 'bcryptjs';
+import { initDb, closeDb, databaseUrl } from './config/db.js';
+import { insertRoom, countRooms, clearRooms } from './models/Room.js';
+import { createBookingWithNights, clearBookings } from './models/Booking.js';
+import { insertRestaurant, clearRestaurants } from './models/Restaurant.js';
+import { createReview, clearReviews } from './models/Review.js';
+import { createReclamation, clearReclamations } from './models/Reclamation.js';
+import { createEvent, clearEvents } from './models/Event.js';
+import { findAdminByEmail, createAdminUser } from './models/User.js';
+import { buildNightKeys } from './utils/bookingRules.js';
 
 dotenv.config();
-
-const mongoURI = process.env.MONGODB_URI || 'mongodb://localhost:27017/royal-thalassa-monastir';
 
 // Room categories published by Royal Thalassa Monastir:
   // Room categories now reflect the 17 official booking engine types; rates per occupancy.
@@ -421,26 +420,11 @@ const sampleReclamations = [
 ];
 
 async function seedDatabase() {
-  let retries = 5;
-  while (retries > 0) {
-    try {
-      console.log(`Connecting to MongoDB (attempts left: ${retries}): `, mongoURI);
-      await mongoose.connect(mongoURI);
-      console.log('Connected successfully!');
-      break;
-    } catch (err) {
-      console.error(`Database connection failed: ${err.message}`);
-      retries -= 1;
-      if (retries === 0) {
-        console.error('Failed to connect to MongoDB after multiple attempts. Exiting.');
-        process.exit(1);
-      }
-      console.log('Waiting 3 seconds before next connection attempt...');
-      await new Promise(res => setTimeout(res, 3000));
-    }
-  }
-
   try {
+    console.log(`Connecting to SQLite database: ${databaseUrl}`);
+    await initDb();
+    console.log('Connected successfully!');
+
     const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
     const adminPassword = process.env.ADMIN_PASSWORD;
     if (adminEmail && adminPassword) {
@@ -450,13 +434,12 @@ async function seedDatabase() {
       if (adminPassword.length < 10 || Buffer.byteLength(adminPassword, 'utf8') > 72 || adminPassword.startsWith('replace-')) {
         throw new Error('Set a unique ADMIN_PASSWORD containing 10 to 72 characters.');
       }
-      const existingAdmin = await User.findOne({ email: adminEmail });
+      const existingAdmin = await findAdminByEmail(adminEmail);
       if (!existingAdmin) {
-        await User.create({
+        await createAdminUser({
           name: process.env.ADMIN_NAME || 'Hotel Administrator',
           email: adminEmail,
-          passwordHash: await bcrypt.hash(adminPassword, 12),
-          role: 'admin'
+          passwordHash: await bcrypt.hash(adminPassword, 12)
         });
         console.log(`Administrator account provisioned for ${adminEmail}.`);
       }
@@ -466,32 +449,35 @@ async function seedDatabase() {
 
     const force = process.argv.includes('--force');
     if (!force) {
-      const roomCount = await Room.countDocuments({});
+      const roomCount = await countRooms();
       if (roomCount > 0) {
-        console.log('ðŸ›ï¸ Database already seeded. Skipping seed execution. Use "npm run seed -- --force" to reset database.');
+        console.log('Database already seeded. Skipping seed execution. Use "npm run seed -- --force" to reset database.');
         return;
       }
     }
 
-    // Clear existing collections
-    console.log('Clearing old collections...');
-    await Room.deleteMany({});
-    await Restaurant.deleteMany({});
-    await Event.deleteMany({});
-    await Review.deleteMany({});
-    await Reclamation.deleteMany({});
-    await Booking.deleteMany({});
+    // Clear existing tables (children first)
+    console.log('Clearing old records...');
+    await clearBookings();
+    await clearRooms();
+    await clearRestaurants();
+    await clearEvents();
+    await clearReviews();
+    await clearReclamations();
 
     // Seed Rooms
     console.log('Seeding luxury rooms...');
-    const insertedRooms = await Room.insertMany(sampleRooms);
+    const insertedRooms = [];
+    for (const room of sampleRooms) {
+      insertedRooms.push(await insertRoom(room));
+    }
     console.log(`Seeded ${insertedRooms.length} rooms.`);
 
     // Seed Bookings
     console.log('Seeding room bookings...');
     const sampleBookings = [
       {
-        roomId: insertedRooms[0]._id, // Superior Room
+        roomId: insertedRooms[0].id,
         guestName: "Claire Martin",
         checkIn: new Date("2027-02-10"),
         checkOut: new Date("2027-02-14"),
@@ -500,7 +486,7 @@ async function seedDatabase() {
         totalAmount: 980
       },
       {
-        roomId: insertedRooms[1]._id, // Junior Suite
+        roomId: insertedRooms[1].id,
         guestName: "Elena Rossi",
         checkIn: new Date("2027-03-01"),
         checkOut: new Date("2027-03-04"),
@@ -509,7 +495,7 @@ async function seedDatabase() {
         totalAmount: 990
       },
       {
-        roomId: insertedRooms[3]._id, // VIP Suite Spa
+        roomId: insertedRooms[3].id,
         guestName: "Karim Ben Salah",
         checkIn: new Date("2027-04-12"),
         checkOut: new Date("2027-04-16"),
@@ -518,35 +504,59 @@ async function seedDatabase() {
         totalAmount: 2760
       }
     ];
-    const insertedBookings = await Booking.insertMany(sampleBookings);
-    console.log(`Seeded ${insertedBookings.length} bookings.`);
+    let insertedBookingCount = 0;
+    for (const booking of sampleBookings) {
+      const nights = Math.round((booking.checkOut - booking.checkIn) / 86_400_000);
+      await createBookingWithNights({
+        roomId: booking.roomId,
+        userId: null,
+        guestName: booking.guestName,
+        checkIn: booking.checkIn.toISOString(),
+        checkOut: booking.checkOut.toISOString(),
+        guestsCount: booking.guestsCount,
+        addons: booking.addons,
+        totalAmount: booking.totalAmount,
+        nightKeys: buildNightKeys(booking.checkIn, nights)
+      });
+      insertedBookingCount += 1;
+    }
+    console.log(`Seeded ${insertedBookingCount} bookings.`);
 
     // Seed Restaurants
     console.log('Seeding gastronomy restaurants...');
-    const insertedRest = await Restaurant.insertMany(sampleDining);
-    console.log(`Seeded ${insertedRest.length} restaurants.`);
+    for (const restaurant of sampleDining) {
+      await insertRestaurant(restaurant);
+    }
+    console.log(`Seeded ${sampleDining.length} restaurants.`);
 
     // Seed Events/Activities
     console.log('Seeding special events & activities...');
-    const insertedEvents = await Event.insertMany(sampleEventsAndActivities);
-    console.log(`Seeded ${insertedEvents.length} events/activities.`);
+    for (const event of sampleEventsAndActivities) {
+      await createEvent(event);
+    }
+    console.log(`Seeded ${sampleEventsAndActivities.length} events/activities.`);
 
     // Seed Reviews
     console.log('Seeding guest reviews...');
-    const insertedReviews = await Review.insertMany(sampleReviews);
-    console.log(`Seeded ${insertedReviews.length} reviews.`);
+    for (const review of sampleReviews) {
+      await createReview(review);
+    }
+    console.log(`Seeded ${sampleReviews.length} reviews.`);
 
     // Seed Reclamations
     console.log('Seeding complaints database...');
-    const insertedRec = await Reclamation.insertMany(sampleReclamations);
-    console.log(`Seeded ${insertedRec.length} reclamation tickets.`);
+    for (const reclamation of sampleReclamations) {
+      await createReclamation({ ...reclamation, userId: null });
+    }
+    console.log(`Seeded ${sampleReclamations.length} reclamation tickets.`);
 
     console.log('--- DATABASE SEEDING COMPLETED SUCCESSFULLY ---');
   } catch (error) {
     console.error('Error seeding the database:', error);
+    process.exitCode = 1;
   } finally {
-    await mongoose.disconnect();
-    console.log('MongoDB connection closed.');
+    await closeDb();
+    console.log('SQLite connection closed.');
   }
 }
 

@@ -1,13 +1,13 @@
-import Event from '../models/Event.js';
+import { createEvent as createEventRecord, getEventById, listEvents, registerForEvent as registerForEventRecord } from '../models/Event.js';
 import { cacheGet, cacheSet, cacheFlush } from '../config/redis.js';
-import { hasEventCapacity } from '../utils/bookingRules.js';
 import { sendServerError } from '../utils/httpErrors.js';
 
 const presentEvents = (events, user) => events.map((event) => {
   const data = event.toObject ? event.toObject() : { ...event };
   const registeredCount = Math.max(data.registered?.length || 0, data.registrations?.length || 0);
+  const userId = user ? (user.id ?? user._id) : null;
   data.isRegistered = Boolean(user && (
-    data.registrations?.some((registration) => String(registration.userId) === String(user._id))
+    data.registrations?.some((registration) => String(registration.userId) === String(userId))
     || (!data.registrations?.length && data.registered?.includes(user.name))
   ));
   data.registeredCount = registeredCount;
@@ -26,16 +26,16 @@ export const getEvents = async (req, res) => {
     // 1. Try reading cache
     const cachedData = await cacheGet(cacheKey);
     if (cachedData) {
-      return res.status(200).json({ source: 'Redis Cache', data: presentEvents(cachedData, req.user) });
+      return res.status(200).json({ source: 'In-Memory Cache', data: presentEvents(cachedData, req.user) });
     }
 
-    // 2. Query MongoDB
-    const events = await Event.find({}).sort({ date: 1 });
+    // 2. Query SQLite
+    const events = await listEvents();
 
-    // 3. Save to Redis
+    // 3. Save to cache
     await cacheSet(cacheKey, events, 3600);
 
-    return res.status(200).json({ source: 'MongoDB Database', data: presentEvents(events, req.user) });
+    return res.status(200).json({ source: 'SQLite Database', data: presentEvents(events, req.user) });
   } catch (error) {
     return sendServerError(res, 'Error retrieving events calendar.', error);
   }
@@ -45,48 +45,29 @@ export const getEvents = async (req, res) => {
 export const registerForEvent = async (req, res) => {
   try {
     const { id } = req.params;
-    const event = await Event.findById(id);
-    if (!event) {
+    const result = await registerForEventRecord(id, req.user);
+
+    if (result.status === 'not_found') {
       return res.status(404).json({ message: 'Event or activity not found.' });
     }
-
-    const registeredByAccount = event.registrations.some((registration) => String(registration.userId) === String(req.user._id));
-    const legacyNameMatch = !event.registrations.length && event.registered.includes(req.user.name);
-    if (registeredByAccount || legacyNameMatch) {
+    if (result.status === 'already') {
       return res.status(400).json({ message: 'Guest is already registered for this event.' });
     }
-    if (!hasEventCapacity(Math.max(event.registered.length, event.registrations.length), event.capacity)) {
+    if (result.status === 'capacity') {
       return res.status(409).json({ message: 'This event has reached its maximum capacity limit.' });
+    }
+    if (result.status !== 'ok') {
+      return res.status(401).json({ message: 'Please sign in to continue.' });
     }
 
-    const update = await Event.updateOne({
-      _id: id,
-      'registrations.userId': { $ne: req.user._id },
-      $expr: { $lt: [
-        { $max: [
-          { $size: { $ifNull: ['$registered', []] } },
-          { $size: { $ifNull: ['$registrations', []] } }
-        ] },
-        '$capacity'
-      ] }
-    }, {
-      $addToSet: { registered: req.user.name },
-      $push: { registrations: { userId: req.user._id, guestName: req.user.name } }
-    });
-    if (!update.modifiedCount) {
-      const current = await Event.findById(id);
-      if (current?.registrations.some((registration) => String(registration.userId) === String(req.user._id))) {
-        return res.status(409).json({ message: 'Guest is already registered for this event.' });
-      }
-      return res.status(409).json({ message: 'This event has reached its maximum capacity limit.' });
-    }
+    const event = await getEventById(id);
 
     // Flush Cache to force refresh on details
     await cacheFlush('rt:events');
 
     return res.status(200).json({
       message: `Successfully registered for ${event.name}!`,
-      event: await Event.findById(id)
+      event
     });
   } catch (error) {
     return sendServerError(res, 'Error registering for event.', error);
@@ -112,7 +93,7 @@ export const createEvent = async (req, res) => {
       return res.status(400).json({ message: 'Event details are invalid.' });
     }
 
-    const freshEvent = new Event({
+    const freshEvent = await createEventRecord({
       name,
       type,
       category: category || 'General',
@@ -120,14 +101,12 @@ export const createEvent = async (req, res) => {
       date,
       time,
       price: parseFloat(price),
-      capacity: parseInt(capacity),
+      capacity: parseInt(capacity, 10),
       image,
       registered: []
     });
 
-    await freshEvent.save();
-
-    // Invalidate Redis cache
+    // Invalidate cache
     await cacheFlush('rt:events');
 
     return res.status(201).json({

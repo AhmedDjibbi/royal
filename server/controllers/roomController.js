@@ -1,16 +1,16 @@
-import Room from '../models/Room.js';
-import Booking from '../models/Booking.js';
-import mongoose from 'mongoose';
+import { listRooms, getRoomById, updateRoomPrice as updateRoomPriceRecord, setRoomAvailability } from '../models/Room.js';
+import { listBookingsByRoom, findConflictingBookings } from '../models/Booking.js';
+import { toId } from '../config/db.js';
 import { parseStayDates } from '../utils/bookingRules.js';
 import { sendServerError } from '../utils/httpErrors.js';
 import { cacheGet, cacheSet, cacheFlush } from '../config/redis.js';
 
-// GET all rooms (Cached with Redis)
+// GET all rooms (Cached)
 export const getRooms = async (req, res) => {
   try {
     const cacheKey = 'rt:rooms';
-    
-    // 1. Try fetching from Redis
+
+    // 1. Try fetching from cache
     const cachedData = await cacheGet(cacheKey);
     if (cachedData) {
       // Return cached results with flag indicating cached source
@@ -19,22 +19,22 @@ export const getRooms = async (req, res) => {
         delete safeRoom.bookings;
         return safeRoom;
       });
-      return res.status(200).json({ source: 'Redis Cache', data });
+      return res.status(200).json({ source: 'In-Memory Cache', data });
     }
 
-    // 2. Cache Miss - Query MongoDB
-    const rooms = await Room.find({});
-    
-    // We also want to attach booking dates dynamically to each room for easy client reading
+    // 2. Cache Miss - Query SQLite
+    const rooms = await listRooms();
+
+    // Attach booking dates dynamically to each room for easy client reading
     const roomsWithBookings = await Promise.all(rooms.map(async (room) => {
-      const roomBookings = await Booking.find({ roomId: room._id });
+      const roomBookings = await listBookingsByRoom(room.id);
       return {
-        ...room.toObject(),
+        ...room,
         bookings: roomBookings
       };
     }));
 
-    // 3. Save queried data to Redis Cache (lasts 1 hour)
+    // 3. Save queried data to cache (lasts 1 hour)
     await cacheSet(cacheKey, roomsWithBookings, 3600);
 
     const data = req.user?.role === 'admin' ? roomsWithBookings : roomsWithBookings.map((room) => {
@@ -42,7 +42,7 @@ export const getRooms = async (req, res) => {
       delete safeRoom.bookings;
       return safeRoom;
     });
-    return res.status(200).json({ source: 'MongoDB Database', data });
+    return res.status(200).json({ source: 'SQLite Database', data });
   } catch (error) {
     return sendServerError(res, 'Error retrieving rooms catalog.', error);
   }
@@ -52,12 +52,12 @@ export const getRooms = async (req, res) => {
 export const checkRoomAvailability = async (req, res) => {
   try {
     const { roomId, checkIn, checkOut } = req.body;
-    
+
     if (!roomId || !checkIn || !checkOut) {
       return res.status(400).json({ message: 'Missing parameters. Need roomId, checkIn, and checkOut dates.' });
     }
-    if (!mongoose.isValidObjectId(roomId)) return res.status(400).json({ message: 'Invalid room identifier.' });
-    const room = await Room.findById(roomId).select('available');
+    if (!toId(roomId)) return res.status(400).json({ message: 'Invalid room identifier.' });
+    const room = await getRoomById(roomId);
     if (!room) return res.status(404).json({ message: 'Room not found.' });
     if (!room.available) return res.status(200).json({ available: false, message: 'This room type is currently unavailable.' });
     const dateRange = parseStayDates(checkIn, checkOut);
@@ -65,12 +65,7 @@ export const checkRoomAvailability = async (req, res) => {
     const { start, end } = dateRange;
 
     // Overlap condition: (StartA <= EndB) and (EndA >= StartB)
-    const conflictingBookings = await Booking.find({
-      roomId,
-      status: { $ne: 'Cancelled' },
-      checkIn: { $lt: end },
-      checkOut: { $gt: start }
-    });
+    const conflictingBookings = await findConflictingBookings(room.id, start.toISOString(), end.toISOString());
 
     if (conflictingBookings.length > 0) {
       return res.status(200).json({ available: false, message: 'Room already booked for selected dates.' });
@@ -92,12 +87,7 @@ export const updateRoomPrice = async (req, res) => {
       return res.status(400).json({ message: 'Please provide a valid numeric room price.' });
     }
 
-    const updatedRoom = await Room.findByIdAndUpdate(
-      id,
-      { price: parseFloat(price) },
-      { new: true }
-    );
-
+    const updatedRoom = await updateRoomPriceRecord(id, parseFloat(price));
     if (!updatedRoom) {
       return res.status(404).json({ message: 'Room not found.' });
     }
@@ -115,19 +105,18 @@ export const updateRoomPrice = async (req, res) => {
 export const toggleRoomAvailability = async (req, res) => {
   try {
     const { id } = req.params;
-    
-    const room = await Room.findById(id);
+
+    const room = await getRoomById(id);
     if (!room) {
       return res.status(404).json({ message: 'Room not found' });
     }
 
-    room.available = !room.available;
-    await room.save();
+    const updatedRoom = await setRoomAvailability(room.id, !room.available);
 
     // Flush Cache to update client visibility
     await cacheFlush('rt:rooms');
 
-    return res.status(200).json({ message: `Room availability set to ${room.available}`, room });
+    return res.status(200).json({ message: `Room availability set to ${updatedRoom.available}`, room: updatedRoom });
   } catch (error) {
     return sendServerError(res, 'Error toggling room service availability.', error);
   }

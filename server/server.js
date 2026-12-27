@@ -5,7 +5,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import 'express-async-errors';
 import connectDB from './config/db.js';
-import { isRedisConnected } from './config/redis.js';
+import { isCacheActive } from './config/redis.js';
 import roomRoutes from './routes/roomRoutes.js';
 import bookingRoutes from './routes/bookingRoutes.js';
 import diningRoutes from './routes/diningRoutes.js';
@@ -13,14 +13,13 @@ import feedbackRoutes from './routes/feedbackRoutes.js';
 import eventRoutes from './routes/eventRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 
-import Room from './models/Room.js';
-import Booking from './models/Booking.js';
-import Restaurant from './models/Restaurant.js';
-import Review from './models/Review.js';
-import Reclamation from './models/Reclamation.js';
-import Event from './models/Event.js';
-import RoomNight from './models/RoomNight.js';
-import { buildNightKeys } from './utils/bookingRules.js';
+import { countRooms } from './models/Room.js';
+import { countBookings } from './models/Booking.js';
+import { countRestaurants } from './models/Restaurant.js';
+import { countReviews } from './models/Review.js';
+import { countReclamations } from './models/Reclamation.js';
+import { countEvents } from './models/Event.js';
+import { syncRoomNights } from './models/RoomNight.js';
 
 dotenv.config();
 
@@ -75,39 +74,10 @@ const initializeDatabase = () => {
   if (!databaseReady) {
     databaseReady = (async () => {
       await connectDB();
-      await RoomNight.init();
-      // Long-running local/container servers backfill old reservations once at startup.
-      // Vercel instances instead rely on overlap queries for legacy records and unique night locks for new writes.
+      // Long-running local/container servers rebuild nightly locks once at startup.
+      // Vercel instances rely on overlap queries for legacy records and unique night locks for new writes.
       if (process.env.VERCEL) return;
-
-      const activeBookings = await Booking.find({ status: { $ne: 'Cancelled' } })
-        .select('_id roomId checkIn checkOut')
-        .sort({ checkIn: 1 });
-      const activeBookingIds = activeBookings.map((booking) => booking._id);
-      await RoomNight.deleteMany({ bookingId: { $nin: activeBookingIds } });
-      const lockByNight = new Map();
-      activeBookings.forEach((booking) => {
-        const nights = Math.round((booking.checkOut - booking.checkIn) / 86_400_000);
-        if (nights <= 0) return;
-        buildNightKeys(booking.checkIn, nights).forEach((night) => {
-          const key = `${booking.roomId}:${night}`;
-          if (!lockByNight.has(key)) lockByNight.set(key, { roomId: booking.roomId, night, bookingId: booking._id });
-        });
-      });
-      const lockOperations = [...lockByNight.values()].map(({ roomId, night, bookingId }) => ({
-        updateOne: {
-          filter: { roomId, night },
-          update: { $setOnInsert: { bookingId } },
-          upsert: true
-        }
-      }));
-      if (lockOperations.length) {
-        try {
-          await RoomNight.bulkWrite(lockOperations, { ordered: false });
-        } catch (error) {
-          if (error.code !== 11000 && !error.writeErrors?.every((writeError) => writeError.code === 11000)) throw error;
-        }
-      }
+      await syncRoomNights();
     })().catch((error) => {
       databaseReady = undefined;
       throw error;
@@ -137,19 +107,19 @@ app.use('/api/events', eventRoutes);
 app.get('/api/status', async (req, res) => {
   try {
     const counts = {
-      rooms: await Room.countDocuments({}),
-      bookings: await Booking.countDocuments({}),
-      restaurants: await Restaurant.countDocuments({}),
-      events: await Event.countDocuments({}),
-      reviews: await Review.countDocuments({}),
-      reclamations: await Reclamation.countDocuments({})
+      rooms: await countRooms(),
+      bookings: await countBookings(),
+      restaurants: await countRestaurants(),
+      events: await countEvents(),
+      reviews: await countReviews(),
+      reclamations: await countReclamations()
     };
 
     return res.status(200).json({
       status: 'Online',
       hotelName: 'Royal Thalassa Monastir',
-      database: 'MongoDB Connected',
-      redisCache: isRedisConnected ? 'Active' : 'Soft Fallback (Inactive)',
+      database: 'SQLite (LibSQL) Connected',
+      redisCache: isCacheActive ? 'In-Memory Cache Active' : 'Fallback',
       databaseRecords: counts,
       timestamp: new Date().toISOString()
     });

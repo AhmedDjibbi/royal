@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import User from '../models/User.js';
+import { findUserById } from '../models/User.js';
 
 const getSecret = () => {
   const secret = process.env.JWT_SECRET;
@@ -24,7 +24,7 @@ export const requireAuth = async (req, res, next) => {
       issuer: 'royal-thalassa-monastir-api',
       audience: 'royal-thalassa-monastir-client'
     });
-    const user = await User.findById(payload.sub).select('_id name username roomNumber email role');
+    const user = await findUserById(payload.sub);
     if (!user) return res.status(401).json({ message: 'Your session is no longer valid. Please sign in again.' });
 
     req.user = user;

@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
-import User from '../models/User.js';
+import { createGuestUser, findAdminByEmail, findGuestByUsername, updateGuestUser } from '../models/User.js';
+import { isUniqueError } from '../config/db.js';
 import { createAccessToken } from '../middleware/auth.js';
 import { validateGuestAccess, validateLogin } from '../utils/authRules.js';
 
@@ -18,25 +19,26 @@ export const guestAccess = async (req, res) => {
     if (validation.error) return res.status(400).json({ message: validation.error });
     const { username, roomNumber } = validation.value;
 
-    let user = await User.findOne({ username: username.toLowerCase(), role: 'guest' });
+    let user = await findGuestByUsername(username);
     if (!user) {
-      user = await User.create({
-        name: username,
-        username,
-        roomNumber,
-        role: 'guest'
-      });
+      try {
+        user = await createGuestUser({
+          name: username,
+          username,
+          roomNumber
+        });
+      } catch (createError) {
+        if (isUniqueError(createError)) {
+          return res.status(409).json({ message: 'That name is already in use. Add your surname to keep accounts distinct.' });
+        }
+        throw createError;
+      }
     } else {
-      user.name = username;
-      user.roomNumber = roomNumber;
-      await user.save();
+      user = await updateGuestUser(user.id, { name: username, roomNumber });
     }
 
     return res.json({ user: publicUser(user), token: createAccessToken(user) });
-  } catch (error) {
-    if (error.code === 11000) {
-      return res.status(409).json({ message: 'That name is already in use. Add your surname to keep accounts distinct.' });
-    }
+  } catch {
     return res.status(500).json({ message: 'Could not open your guest account.' });
   }
 };
@@ -45,9 +47,9 @@ export const login = async (req, res) => {
   const validation = validateLogin(req.body);
   if (validation.error) return res.status(401).json({ message: validation.error });
   const { email, password } = validation.value;
-  const user = await User.findOne({ email, role: 'admin' }).select('+passwordHash');
+  const user = await findAdminByEmail(email);
 
-  if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+  if (!user || user.role !== 'admin' || !user.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) {
     return res.status(401).json({ message: 'Email or password is incorrect.' });
   }
 
