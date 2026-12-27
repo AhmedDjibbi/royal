@@ -143,9 +143,7 @@ app.use((err, req, res, _next) => {
   console.error('💥 Server Exception caught:', err.stack);
   res.status(500).json({
     message: 'An unexpected internal error occurred on the luxury server.',
-    error: process.env.NODE_ENV === 'development'
-      ? err.message
-      : { code: err.code, message: err.message }
+    error: process.env.NODE_ENV === 'development' ? err.message : {}
   });
 });
 

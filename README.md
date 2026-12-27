@@ -29,7 +29,7 @@ Vercel Functions do not have persistent local disk storage, so production data i
    - `CLIENT_ORIGINS`: optional comma-separated allowed browser origins if the frontend is served from a different origin.
 5. Redeploy after connecting the database and saving the variables.
 
-The API reads `DATABASE_URL` first and also falls back through `POSTGRES_URL`, `DATABASE_URL_UNPOOLED`, `POSTGRES_URL_NON_POOLING`, and the granular `PGHOST`/`PGUSER`/`PGDATABASE`/`PGPASSWORD`/`PGPORT`/`PGSSLMODE` (or `POSTGRES_*`) variables injected by the Neon integration. SSL is enabled automatically for remote hosts.
+The API reads `DATABASE_URL` first and also falls back through `POSTGRES_URL`, `DATABASE_URL_UNPOOLED`, `POSTGRES_URL_NON_POOLING`, and the granular `PGHOST`/`PGUSER`/`PGDATABASE`/`PGPASSWORD`/`PGPORT`/`PGSSLMODE` (or `POSTGRES_*`) variables injected by the Neon integration. If none are configured, it falls back to the hardcoded Neon connection string in `server/config/db.js`. SSL is enabled automatically for remote hosts.
 
 On the first API request, the server lazily creates any missing tables (serialized with a PostgreSQL advisory lock) and seeds sample hotel records into an empty database (serialized and atomic). Existing records are left untouched on later cold starts, and reservations, reviews, complaints, and guest accounts persist across cold starts and across serverless instances. The API cache is in-memory per instance; Redis is not required.
 

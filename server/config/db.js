@@ -10,6 +10,11 @@ const firstEnv = (...names) => names
   .map((name) => (process.env[name] || '').trim())
   .find(Boolean) || '';
 
+// Fallback Neon connection for deployments without environment variables.
+// WARNING: credentials in this repository are visible to anyone with source
+// access. Override DATABASE_URL (or PG*/POSTGRES_* variables) in production.
+const DEFAULT_DATABASE_URL = 'postgresql://neondb_owner:npg_MV3I7yZzjlbA@ep-bitter-brook-bm6acx6q-pooler.c-18.us-east-1.aws.neon.tech/neondb?channel_binding=require&sslmode=require';
+
 const isLocalHost = (host) => !host
   || host === 'localhost'
   || host === '127.0.0.1'
@@ -56,12 +61,7 @@ export const resolveConnectionConfig = () => {
     };
   }
 
-  const message = process.env.VERCEL
-    ? 'DATABASE_URL is not configured. Connect a Neon Postgres database from the Vercel Marketplace so the integration injects DATABASE_URL.'
-    : 'DATABASE_URL is not configured. Add a PostgreSQL connection string (for example postgresql://postgres:postgres@localhost:5432/royal_thalassa) to server/.env.';
-  const error = new Error(message);
-  error.code = 'DATABASE_NOT_CONFIGURED';
-  throw error;
+  return { connectionString: DEFAULT_DATABASE_URL };
 };
 
 export const describeDatabase = () => {
