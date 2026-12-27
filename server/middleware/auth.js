@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
-import { findUserById } from '../models/User.js';
+import { createGuestUser, findAdminByEmail, findGuestByUsername, findUserById } from '../models/User.js';
+import { isUniqueError } from '../config/db.js';
 
 const getSecret = () => {
   const secret = process.env.JWT_SECRET;
@@ -10,7 +11,13 @@ const getSecret = () => {
 };
 
 export const createAccessToken = (user) => jwt.sign(
-  { sub: user.id, role: user.role },
+  {
+    sub: user.id,
+    role: user.role,
+    ...(user.role === 'guest'
+      ? { name: user.name, username: user.username, roomNumber: user.roomNumber }
+      : { email: user.email })
+  },
   getSecret(),
   { expiresIn: '12h', issuer: 'royal-thalassa-monastir-api', audience: 'royal-thalassa-monastir-client' }
 );
@@ -24,7 +31,29 @@ export const requireAuth = async (req, res, next) => {
       issuer: 'royal-thalassa-monastir-api',
       audience: 'royal-thalassa-monastir-client'
     });
-    const user = await findUserById(payload.sub);
+    let user = await findUserById(payload.sub);
+
+    // Vercel's local SQLite file is per warm instance. Re-create a signed-in
+    // guest from signed token claims when a request lands on another instance.
+    if (!user && payload.role === 'guest' && payload.username) {
+      user = await findGuestByUsername(payload.username);
+      if (!user && payload.name && Number.isInteger(Number(payload.roomNumber))) {
+        try {
+          user = await createGuestUser({
+            name: payload.name,
+            username: payload.username,
+            roomNumber: Number(payload.roomNumber)
+          });
+        } catch (error) {
+          if (!isUniqueError(error)) throw error;
+          user = await findGuestByUsername(payload.username);
+        }
+      }
+    }
+    if (!user && payload.role === 'admin' && payload.email) {
+      const admin = await findAdminByEmail(payload.email);
+      if (admin?.role === 'admin') user = admin;
+    }
     if (!user) return res.status(401).json({ message: 'Your session is no longer valid. Please sign in again.' });
 
     req.user = user;

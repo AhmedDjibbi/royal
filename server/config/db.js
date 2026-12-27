@@ -1,6 +1,7 @@
 import { createClient } from '@libsql/client';
 import dotenv from 'dotenv';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -12,7 +13,7 @@ const configuredPath = (process.env.SQLITE_PATH || process.env.SQLITE_DATABASE_P
 const localPath = configuredPath
   ? path.resolve(serverDir, configuredPath)
   : process.env.VERCEL
-    ? '/tmp/royal-thalassa.db'
+    ? path.join(os.tmpdir(), 'royal-thalassa.db')
     : path.join(serverDir, 'data', 'royal-thalassa.db');
 
 fs.mkdirSync(path.dirname(localPath), { recursive: true });

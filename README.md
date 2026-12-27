@@ -17,14 +17,14 @@ The first seed run provisions an administrator only when `ADMIN_EMAIL` and `ADMI
 
 The root `vercel.json` defines two services: `app` (Vite at `/`) and `server` (Express, publicly routed under `/api/*`). The API receives the original `/api/...` path, which matches its Express mounts. The browser uses the same-origin `/api` base; no frontend build-time API hostname is needed. The API is a Vercel Function and initializes SQLite lazily per warm instance.
 
-The API uses a local SQLite file. Configure these environment variables in Vercel Project Settings for every environment you deploy:
+The API uses the same local SQLite implementation on Vercel, writing to a file in `/tmp` (or `SQLITE_PATH` if you set it). Configure these environment variables in Vercel Project Settings for every environment you deploy:
 
 - `SQLITE_PATH`: optional path for the SQLite file. Locally this defaults to `server/data/royal-thalassa.db`; on Vercel it defaults to `/tmp/royal-thalassa.db`.
 - `JWT_SECRET`: a private random secret of at least 32 characters.
-- `ADMIN_EMAIL` and `ADMIN_PASSWORD`: set only for first-time administrator provisioning; use a unique password.
+- `ADMIN_EMAIL` and `ADMIN_PASSWORD`: administrator credentials; use a unique password. On Vercel the administrator is provisioned automatically during cold-start initialization when these are set.
 - `ADMIN_NAME`: optional administrator display name.
 
-Provision sample records and the initial administrator once by running `npm run seed` from `server` with the administrator environment values. Do not use `--force` on a database with real data. Vercel Functions do not provide persistent local disk storage: the `/tmp` SQLite file still boots and works per warm instance, but data (including seeded records and reservations) will not persist across cold starts or instances. For persistent records use Docker Compose or a machine/container with a persistent disk. The API cache is in-memory per instance; Redis is not required. Vercel instances do not rebuild nightly locks on each cold start; overlapping dates are still checked against existing bookings and new writes use unique night locks.
+Vercel Functions do not provide persistent local disk storage. On a cold start the API creates its `/tmp` SQLite database, seeds the sample hotel records automatically, and rebuilds nightly room locks. Warm instances keep their data, and guest sessions recover from signed token claims if a request lands on an instance that does not have the user row yet. However, data (including reservations, reviews, and complaints) will not persist across cold starts or across instances. For persistent records use Docker Compose or a machine/container with a persistent disk. The API cache is in-memory per instance; Redis is not required.
 
 For local Vercel-style routing, install the Vercel CLI and run `vercel dev` from the repository root. Add no binding variable manually: the frontend is a static Vite build and calls `/api` through the public same-domain rewrite, rather than making a server-side call to another service. The Vercel services model does not need an internal service binding for this browser-to-API path.
 

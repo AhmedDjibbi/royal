@@ -20,6 +20,7 @@ import { countReviews } from './models/Review.js';
 import { countReclamations } from './models/Reclamation.js';
 import { countEvents } from './models/Event.js';
 import { syncRoomNights } from './models/RoomNight.js';
+import { seedSampleData } from './seed.js';
 
 dotenv.config();
 
@@ -74,9 +75,11 @@ const initializeDatabase = () => {
   if (!databaseReady) {
     databaseReady = (async () => {
       await connectDB();
-      // Long-running local/container servers rebuild nightly locks once at startup.
-      // Vercel instances rely on overlap queries for legacy records and unique night locks for new writes.
-      if (process.env.VERCEL) return;
+      // Vercel Functions have an ephemeral writable filesystem, so each cold
+      // instance initializes its own local SQLite file in os.tmpdir().
+      if (process.env.VERCEL) {
+        await seedSampleData({ quiet: true });
+      }
       await syncRoomNights();
     })().catch((error) => {
       databaseReady = undefined;

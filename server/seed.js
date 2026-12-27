@@ -1,5 +1,7 @@
 ﻿import dotenv from 'dotenv';
 import bcrypt from 'bcryptjs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { initDb, closeDb, databaseUrl } from './config/db.js';
 import { insertRoom, countRooms, clearRooms } from './models/Room.js';
 import { createBookingWithNights, clearBookings } from './models/Booking.js';
@@ -419,12 +421,11 @@ const sampleReclamations = [
   }
 ];
 
-async function seedDatabase() {
-  try {
-    console.log(`Connecting to SQLite database: ${databaseUrl}`);
-    await initDb();
-    console.log('Connected successfully!');
+export async function seedSampleData({ force = false, provisionAdmin = true, quiet = false } = {}) {
+  const log = quiet ? () => {} : console.log;
+  const warn = quiet ? () => {} : console.warn;
 
+  if (provisionAdmin) {
     const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
     const adminPassword = process.env.ADMIN_PASSWORD;
     if (adminEmail && adminPassword) {
@@ -441,114 +442,125 @@ async function seedDatabase() {
           email: adminEmail,
           passwordHash: await bcrypt.hash(adminPassword, 12)
         });
-        console.log(`Administrator account provisioned for ${adminEmail}.`);
+        log(`Administrator account provisioned for ${adminEmail}.`);
       }
     } else {
-      console.warn('ADMIN_EMAIL/ADMIN_PASSWORD are not configured; no administrator account was provisioned.');
+      warn('ADMIN_EMAIL/ADMIN_PASSWORD are not configured; no administrator account was provisioned.');
     }
+  }
 
-    const force = process.argv.includes('--force');
-    if (!force) {
-      const roomCount = await countRooms();
-      if (roomCount > 0) {
-        console.log('Database already seeded. Skipping seed execution. Use "npm run seed -- --force" to reset database.');
-        return;
-      }
+  if (!force) {
+    const roomCount = await countRooms();
+    if (roomCount > 0) {
+      log('Database already seeded. Skipping seed execution. Use "npm run seed -- --force" to reset database.');
+      return false;
     }
+  }
 
-    // Clear existing tables (children first)
-    console.log('Clearing old records...');
-    await clearBookings();
-    await clearRooms();
-    await clearRestaurants();
-    await clearEvents();
-    await clearReviews();
-    await clearReclamations();
+  // Clear existing tables (children first)
+  log('Clearing old records...');
+  await clearBookings();
+  await clearRooms();
+  await clearRestaurants();
+  await clearEvents();
+  await clearReviews();
+  await clearReclamations();
 
-    // Seed Rooms
-    console.log('Seeding luxury rooms...');
-    const insertedRooms = [];
-    for (const room of sampleRooms) {
-      insertedRooms.push(await insertRoom(room));
+  // Seed Rooms
+  log('Seeding luxury rooms...');
+  const insertedRooms = [];
+  for (const room of sampleRooms) {
+    insertedRooms.push(await insertRoom(room));
+  }
+  log(`Seeded ${insertedRooms.length} rooms.`);
+
+  // Seed Bookings
+  log('Seeding room bookings...');
+  const sampleBookings = [
+    {
+      roomId: insertedRooms[0].id,
+      guestName: "Claire Martin",
+      checkIn: new Date("2027-02-10"),
+      checkOut: new Date("2027-02-14"),
+      guestsCount: 2,
+      addons: ["halfboard", "airport"],
+      totalAmount: 980
+    },
+    {
+      roomId: insertedRooms[1].id,
+      guestName: "Elena Rossi",
+      checkIn: new Date("2027-03-01"),
+      checkOut: new Date("2027-03-04"),
+      guestsCount: 2,
+      addons: ["spa"],
+      totalAmount: 990
+    },
+    {
+      roomId: insertedRooms[3].id,
+      guestName: "Karim Ben Salah",
+      checkIn: new Date("2027-04-12"),
+      checkOut: new Date("2027-04-16"),
+      guestsCount: 2,
+      addons: ["spa", "airport"],
+      totalAmount: 2760
     }
-    console.log(`Seeded ${insertedRooms.length} rooms.`);
+  ];
+  let insertedBookingCount = 0;
+  for (const booking of sampleBookings) {
+    const nights = Math.round((booking.checkOut - booking.checkIn) / 86_400_000);
+    await createBookingWithNights({
+      roomId: booking.roomId,
+      userId: null,
+      guestName: booking.guestName,
+      checkIn: booking.checkIn.toISOString(),
+      checkOut: booking.checkOut.toISOString(),
+      guestsCount: booking.guestsCount,
+      addons: booking.addons,
+      totalAmount: booking.totalAmount,
+      nightKeys: buildNightKeys(booking.checkIn, nights)
+    });
+    insertedBookingCount += 1;
+  }
+  log(`Seeded ${insertedBookingCount} bookings.`);
 
-    // Seed Bookings
-    console.log('Seeding room bookings...');
-    const sampleBookings = [
-      {
-        roomId: insertedRooms[0].id,
-        guestName: "Claire Martin",
-        checkIn: new Date("2027-02-10"),
-        checkOut: new Date("2027-02-14"),
-        guestsCount: 2,
-        addons: ["halfboard", "airport"],
-        totalAmount: 980
-      },
-      {
-        roomId: insertedRooms[1].id,
-        guestName: "Elena Rossi",
-        checkIn: new Date("2027-03-01"),
-        checkOut: new Date("2027-03-04"),
-        guestsCount: 2,
-        addons: ["spa"],
-        totalAmount: 990
-      },
-      {
-        roomId: insertedRooms[3].id,
-        guestName: "Karim Ben Salah",
-        checkIn: new Date("2027-04-12"),
-        checkOut: new Date("2027-04-16"),
-        guestsCount: 2,
-        addons: ["spa", "airport"],
-        totalAmount: 2760
-      }
-    ];
-    let insertedBookingCount = 0;
-    for (const booking of sampleBookings) {
-      const nights = Math.round((booking.checkOut - booking.checkIn) / 86_400_000);
-      await createBookingWithNights({
-        roomId: booking.roomId,
-        userId: null,
-        guestName: booking.guestName,
-        checkIn: booking.checkIn.toISOString(),
-        checkOut: booking.checkOut.toISOString(),
-        guestsCount: booking.guestsCount,
-        addons: booking.addons,
-        totalAmount: booking.totalAmount,
-        nightKeys: buildNightKeys(booking.checkIn, nights)
-      });
-      insertedBookingCount += 1;
-    }
-    console.log(`Seeded ${insertedBookingCount} bookings.`);
+  // Seed Restaurants
+  log('Seeding gastronomy restaurants...');
+  for (const restaurant of sampleDining) {
+    await insertRestaurant(restaurant);
+  }
+  log(`Seeded ${sampleDining.length} restaurants.`);
 
-    // Seed Restaurants
-    console.log('Seeding gastronomy restaurants...');
-    for (const restaurant of sampleDining) {
-      await insertRestaurant(restaurant);
-    }
-    console.log(`Seeded ${sampleDining.length} restaurants.`);
+  // Seed Events/Activities
+  log('Seeding special events & activities...');
+  for (const event of sampleEventsAndActivities) {
+    await createEvent(event);
+  }
+  log(`Seeded ${sampleEventsAndActivities.length} events/activities.`);
 
-    // Seed Events/Activities
-    console.log('Seeding special events & activities...');
-    for (const event of sampleEventsAndActivities) {
-      await createEvent(event);
-    }
-    console.log(`Seeded ${sampleEventsAndActivities.length} events/activities.`);
+  // Seed Reviews
+  log('Seeding guest reviews...');
+  for (const review of sampleReviews) {
+    await createReview(review);
+  }
+  log(`Seeded ${sampleReviews.length} reviews.`);
 
-    // Seed Reviews
-    console.log('Seeding guest reviews...');
-    for (const review of sampleReviews) {
-      await createReview(review);
-    }
-    console.log(`Seeded ${sampleReviews.length} reviews.`);
+  // Seed Reclamations
+  log('Seeding complaints database...');
+  for (const reclamation of sampleReclamations) {
+    await createReclamation({ ...reclamation, userId: null });
+  }
+  log(`Seeded ${sampleReclamations.length} reclamation tickets.`);
 
-    // Seed Reclamations
-    console.log('Seeding complaints database...');
-    for (const reclamation of sampleReclamations) {
-      await createReclamation({ ...reclamation, userId: null });
-    }
-    console.log(`Seeded ${sampleReclamations.length} reclamation tickets.`);
+  return true;
+}
+
+export async function seedDatabase() {
+  try {
+    console.log(`Connecting to SQLite database: ${databaseUrl}`);
+    await initDb();
+    console.log('Connected successfully!');
+
+    await seedSampleData({ force: process.argv.includes('--force') });
 
     console.log('--- DATABASE SEEDING COMPLETED SUCCESSFULLY ---');
   } catch (error) {
@@ -560,4 +572,5 @@ async function seedDatabase() {
   }
 }
 
-seedDatabase();
+const isEntrypoint = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isEntrypoint) seedDatabase();
