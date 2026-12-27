@@ -29,13 +29,13 @@ export const getEvents = async (req, res) => {
       return res.status(200).json({ source: 'In-Memory Cache', data: presentEvents(cachedData, req.user) });
     }
 
-    // 2. Query SQLite
+    // 2. Query PostgreSQL
     const events = await listEvents();
 
     // 3. Save to cache
     await cacheSet(cacheKey, events, 3600);
 
-    return res.status(200).json({ source: 'SQLite Database', data: presentEvents(events, req.user) });
+    return res.status(200).json({ source: 'PostgreSQL Database', data: presentEvents(events, req.user) });
   } catch (error) {
     return sendServerError(res, 'Error retrieving events calendar.', error);
   }

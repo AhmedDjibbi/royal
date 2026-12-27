@@ -57,9 +57,9 @@ export const listEvents = async () => {
 export const getEventById = async (value) => {
   const id = toId(value);
   if (!id) return null;
-  const row = await get('SELECT * FROM events WHERE id = ?', [id]);
+  const row = await get('SELECT * FROM events WHERE id = $1', [id]);
   if (!row) return null;
-  const registrations = await all('SELECT * FROM event_registrations WHERE event_id = ? ORDER BY id ASC', [id]);
+  const registrations = await all('SELECT * FROM event_registrations WHERE event_id = $1 ORDER BY id ASC', [id]);
   return mapEvent(row, registrations);
 };
 
@@ -70,14 +70,10 @@ export const registerForEvent = async (eventValue, user) => {
   if (!userId) return { status: 'account_required' };
 
   return withTransaction(async (tx) => {
-    const eventResult = await tx.execute({ sql: 'SELECT * FROM events WHERE id = ?', args: [eventId] });
-    const eventRow = eventResult.rows[0] ? { ...eventResult.rows[0] } : null;
+    const eventRow = await tx.get('SELECT * FROM events WHERE id = $1 FOR UPDATE', [eventId]);
     if (!eventRow) return { status: 'not_found' };
 
-    const registrationRows = (await tx.execute({
-      sql: 'SELECT * FROM event_registrations WHERE event_id = ?',
-      args: [eventId]
-    })).rows.map((row) => ({ ...row }));
+    const registrationRows = await tx.all('SELECT * FROM event_registrations WHERE event_id = $1', [eventId]);
 
     const registered = safeParseArray(eventRow.registered);
     if (registrationRows.some((registration) => Number(registration.user_id) === userId)
@@ -88,26 +84,27 @@ export const registerForEvent = async (eventValue, user) => {
     const registeredCount = Math.max(registered.length, registrationRows.length);
     if (registeredCount >= Number(eventRow.capacity)) return { status: 'capacity' };
 
-    await tx.execute({
-      sql: 'INSERT INTO event_registrations (event_id, user_id, guest_name, registered_at) VALUES (?, ?, ?, ?)',
-      args: [eventId, userId, user.name, now()]
-    });
+    await tx.run(
+      'INSERT INTO event_registrations (event_id, user_id, guest_name, registered_at) VALUES ($1, $2, $3, $4)',
+      [eventId, userId, user.name, now()]
+    );
     if (!registered.includes(user.name)) {
       registered.push(user.name);
     }
-    await tx.execute({
-      sql: 'UPDATE events SET registered = ?, updated_at = ? WHERE id = ?',
-      args: [JSON.stringify(registered), now(), eventId]
-    });
+    await tx.run(
+      'UPDATE events SET registered = $1, updated_at = $2 WHERE id = $3',
+      [JSON.stringify(registered), now(), eventId]
+    );
     return { status: 'ok' };
   });
 };
 
 export const createEvent = async (event) => {
   const timestamp = now();
-  const result = await run(
+  const inserted = await get(
     `INSERT INTO events (name, type, category, description, date, time, price, capacity, registered, image, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+     RETURNING id`,
     [
       String(event.name).trim(),
       event.type,
@@ -123,11 +120,11 @@ export const createEvent = async (event) => {
       timestamp
     ]
   );
-  return getEventById(result.lastInsertRowid);
+  return getEventById(inserted.id);
 };
 
 export const countEvents = async () => {
-  const row = await get('SELECT COUNT(*) AS count FROM events');
+  const row = await get('SELECT COUNT(*)::int AS count FROM events');
   return Number(row?.count || 0);
 };
 

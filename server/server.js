@@ -4,7 +4,7 @@ import dotenv from 'dotenv';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import 'express-async-errors';
-import connectDB from './config/db.js';
+import connectDB, { isNeonDatabase } from './config/db.js';
 import { isCacheActive } from './config/redis.js';
 import roomRoutes from './routes/roomRoutes.js';
 import bookingRoutes from './routes/bookingRoutes.js';
@@ -75,10 +75,11 @@ const initializeDatabase = () => {
   if (!databaseReady) {
     databaseReady = (async () => {
       await connectDB();
-      // Vercel Functions have an ephemeral writable filesystem, so each cold
-      // instance initializes its own local SQLite file in os.tmpdir().
+      // On Vercel the database is persisted in Neon Postgres. Seed an empty
+      // database once and leave existing persisted records untouched.
       if (process.env.VERCEL) {
         await seedSampleData({ quiet: true });
+        return;
       }
       await syncRoomNights();
     })().catch((error) => {
@@ -121,7 +122,7 @@ app.get('/api/status', async (req, res) => {
     return res.status(200).json({
       status: 'Online',
       hotelName: 'Royal Thalassa Monastir',
-      database: 'SQLite (LibSQL) Connected',
+      database: isNeonDatabase() ? 'PostgreSQL (Neon) Connected' : 'PostgreSQL Connected',
       redisCache: isCacheActive ? 'In-Memory Cache Active' : 'Fallback',
       databaseRecords: counts,
       timestamp: new Date().toISOString()

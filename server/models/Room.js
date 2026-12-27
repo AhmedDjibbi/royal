@@ -38,14 +38,15 @@ export const listRooms = async () => {
 export const getRoomById = async (value) => {
   const id = toId(value);
   if (!id) return null;
-  return mapRoom(await get('SELECT * FROM rooms WHERE id = ?', [id]));
+  return mapRoom(await get('SELECT * FROM rooms WHERE id = $1', [id]));
 };
 
 export const insertRoom = async (room) => {
   const timestamp = now();
-  const result = await run(
+  const inserted = await get(
     `INSERT INTO rooms (name, type, description, price, rating, image, max_guests, features, available, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+     RETURNING id`,
     [
       room.name,
       room.type,
@@ -55,36 +56,38 @@ export const insertRoom = async (room) => {
       room.image,
       Number(room.maxGuests),
       JSON.stringify(room.features || []),
-      room.available === false ? 0 : 1,
+      room.available !== false,
       timestamp,
       timestamp
     ]
   );
-  return getRoomById(result.lastInsertRowid);
+  return getRoomById(inserted.id);
 };
 
 export const updateRoomPrice = async (value, price) => {
   const id = toId(value);
   if (!id) return null;
-  const result = await run('UPDATE rooms SET price = ?, updated_at = ? WHERE id = ?', [
-    Number(price), now(), id
-  ]);
-  if (!result.changes) return null;
-  return getRoomById(id);
+  const updated = await get(
+    'UPDATE rooms SET price = $1, updated_at = $2 WHERE id = $3 RETURNING id',
+    [Number(price), now(), id]
+  );
+  if (!updated) return null;
+  return getRoomById(updated.id);
 };
 
 export const setRoomAvailability = async (value, available) => {
   const id = toId(value);
   if (!id) return null;
-  const result = await run('UPDATE rooms SET available = ?, updated_at = ? WHERE id = ?', [
-    available ? 1 : 0, now(), id
-  ]);
-  if (!result.changes) return null;
-  return getRoomById(id);
+  const updated = await get(
+    'UPDATE rooms SET available = $1, updated_at = $2 WHERE id = $3 RETURNING id',
+    [Boolean(available), now(), id]
+  );
+  if (!updated) return null;
+  return getRoomById(updated.id);
 };
 
 export const countRooms = async () => {
-  const row = await get('SELECT COUNT(*) AS count FROM rooms');
+  const row = await get('SELECT COUNT(*)::int AS count FROM rooms');
   return Number(row?.count || 0);
 };
 

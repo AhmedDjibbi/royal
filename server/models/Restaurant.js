@@ -1,10 +1,10 @@
-import { all, get, run, toId, withTransaction } from '../config/db.js';
+import { all, get, run, isUniqueError, toId, withTransaction } from '../config/db.js';
 
 const now = () => new Date().toISOString();
 
 const mapSlot = (row) => ({
-  _id: row.reservation_id ?? row.id,
-  id: row.reservation_id ?? row.id,
+  _id: row.id,
+  id: row.id,
   date: row.date,
   time: row.time,
   guestName: row.guest_name,
@@ -59,7 +59,7 @@ export const listRestaurants = async () => buildRestaurants();
 export const getRestaurantById = async (value) => {
   const id = toId(value);
   if (!id) return null;
-  const [restaurant] = await buildRestaurants('WHERE id = ?', [id]);
+  const [restaurant] = await buildRestaurants('WHERE id = $1', [id]);
   return restaurant || null;
 };
 
@@ -68,32 +68,25 @@ export const getTableRow = async (restaurantValue, tableNumber) => {
   const number = Number(tableNumber);
   if (!restaurantId || !Number.isInteger(number)) return null;
   return get(
-    'SELECT id, restaurant_id, table_number, label, size FROM restaurant_tables WHERE restaurant_id = ? AND table_number = ?',
+    'SELECT id, restaurant_id, table_number, label, size FROM restaurant_tables WHERE restaurant_id = $1 AND table_number = $2',
     [restaurantId, number]
   );
 };
 
 export const reserveTableSlot = async ({ tableRowId, date, time, guestName, userId, partySize }) => {
   try {
-    const result = await run(
+    const inserted = await get(
       `INSERT INTO dining_reservations
        (restaurant_id, table_id, date, time, guest_name, user_id, party_size, created_at)
-       VALUES ((SELECT restaurant_id FROM restaurant_tables WHERE id = ?), ?, ?, ?, ?, ?, ?, ?)`,
-      [tableRowId, tableRowId, date, time, guestName, toId(userId), Number(partySize), now()]
+       SELECT restaurant_id, id, $2, $3, $4, $5, $6, $7
+       FROM restaurant_tables
+       WHERE id = $1
+       RETURNING *`,
+      [tableRowId, date, time, guestName, toId(userId), Number(partySize), now()]
     );
-    return mapSlot({
-      id: result.lastInsertRowid,
-      reservation_id: result.lastInsertRowid,
-      date,
-      time,
-      guest_name: guestName,
-      user_id: toId(userId),
-      party_size: Number(partySize)
-    });
+    return inserted ? mapSlot(inserted) : null;
   } catch (error) {
-    if (String(error?.code || '').includes('SQLITE_CONSTRAINT') || /UNIQUE constraint failed/i.test(String(error?.message || ''))) {
-      return null;
-    }
+    if (isUniqueError(error)) return null;
     throw error;
   }
 };
@@ -129,7 +122,7 @@ export const getDiningReservationsForUser = async (userValue) => {
      FROM dining_reservations dr
      JOIN restaurants r ON r.id = dr.restaurant_id
      JOIN restaurant_tables rt ON rt.id = dr.table_id
-     WHERE dr.user_id = ?
+     WHERE dr.user_id = $1
      ORDER BY dr.date ASC, dr.time ASC, dr.id ASC`,
     [userId]
   );
@@ -146,20 +139,20 @@ export const getDiningReservationsForUser = async (userValue) => {
 export const cancelDiningReservation = async (reservationValue, { userId, isAdmin = false } = {}) => {
   const id = toId(reservationValue);
   if (!id) return false;
-  const reservation = await get('SELECT * FROM dining_reservations WHERE id = ?', [id]);
-  if (!reservation) return false;
-  if (!isAdmin && Number(reservation.user_id) !== Number(userId)) return false;
-  const result = await run('DELETE FROM dining_reservations WHERE id = ?', [id]);
+  const result = isAdmin
+    ? await run('DELETE FROM dining_reservations WHERE id = $1', [id])
+    : await run('DELETE FROM dining_reservations WHERE id = $1 AND user_id = $2', [id, toId(userId)]);
   return result.changes > 0;
 };
 
 export const insertRestaurant = async (restaurant) => {
   const timestamp = now();
   return withTransaction(async (tx) => {
-    const inserted = await tx.execute({
-      sql: `INSERT INTO restaurants (name, cuisine, hours, description, image, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      args: [
+    const inserted = await tx.get(
+      `INSERT INTO restaurants (name, cuisine, hours, description, image, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING id`,
+      [
         restaurant.name,
         restaurant.cuisine,
         restaurant.hours || '',
@@ -168,21 +161,23 @@ export const insertRestaurant = async (restaurant) => {
         timestamp,
         timestamp
       ]
-    });
-    const restaurantId = Number(inserted.lastInsertRowid);
+    );
+    const restaurantId = inserted.id;
     for (const table of restaurant.tables || []) {
-      const insertedTable = await tx.execute({
-        sql: 'INSERT INTO restaurant_tables (restaurant_id, table_number, label, size) VALUES (?, ?, ?, ?)',
-        args: [restaurantId, Number(table.id), table.label, Number(table.size)]
-      });
-      const tableRowId = Number(insertedTable.lastInsertRowid);
+      const insertedTable = await tx.get(
+        `INSERT INTO restaurant_tables (restaurant_id, table_number, label, size)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id`,
+        [restaurantId, Number(table.id), table.label, Number(table.size)]
+      );
+      const tableRowId = insertedTable.id;
       for (const slot of table.bookedSlots || []) {
-        await tx.execute({
-          sql: `INSERT INTO dining_reservations
-                (restaurant_id, table_id, date, time, guest_name, user_id, party_size, created_at)
-                VALUES (?, ?, ?, ?, ?, NULL, ?, ?)`,
-          args: [restaurantId, tableRowId, slot.date, slot.time, slot.guestName, Number(slot.partySize), timestamp]
-        });
+        await tx.run(
+          `INSERT INTO dining_reservations
+           (restaurant_id, table_id, date, time, guest_name, user_id, party_size, created_at)
+           VALUES ($1, $2, $3, $4, $5, NULL, $6, $7)`,
+          [restaurantId, tableRowId, slot.date, slot.time, slot.guestName, Number(slot.partySize), timestamp]
+        );
       }
     }
     return restaurantId;
@@ -190,7 +185,7 @@ export const insertRestaurant = async (restaurant) => {
 };
 
 export const countRestaurants = async () => {
-  const row = await get('SELECT COUNT(*) AS count FROM restaurants');
+  const row = await get('SELECT COUNT(*)::int AS count FROM restaurants');
   return Number(row?.count || 0);
 };
 

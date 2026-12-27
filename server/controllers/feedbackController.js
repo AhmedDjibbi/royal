@@ -14,13 +14,13 @@ export const getReviews = async (req, res) => {
       return res.status(200).json({ source: 'In-Memory Cache', data: cachedData });
     }
 
-    // 2. Query SQLite for approved reviews
+    // 2. Query PostgreSQL for approved reviews
     const reviews = await listApprovedReviews();
 
     // 3. Save queried data to cache
     await cacheSet(cacheKey, reviews, 3600);
 
-    return res.status(200).json({ source: 'SQLite Database', data: reviews });
+    return res.status(200).json({ source: 'PostgreSQL Database', data: reviews });
   } catch (error) {
     return sendServerError(res, 'Error loading reviews.', error);
   }

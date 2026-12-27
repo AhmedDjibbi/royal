@@ -27,7 +27,7 @@ export const getDining = async (req, res) => {
       return res.status(200).json({ source: 'In-Memory Cache', data });
     }
 
-    // 2. Query SQLite
+    // 2. Query PostgreSQL
     const restaurants = await listRestaurants();
 
     // 3. Save cache
@@ -37,7 +37,7 @@ export const getDining = async (req, res) => {
       ...restaurant,
       tables: restaurant.tables.map((table) => ({ ...table, bookedSlots: [] }))
     }));
-    return res.status(200).json({ source: 'SQLite Database', data });
+    return res.status(200).json({ source: 'PostgreSQL Database', data });
   } catch (error) {
     return sendServerError(res, 'Error loading restaurants data.', error);
   }

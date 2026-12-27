@@ -19,22 +19,23 @@ const mapReview = (row) => {
 };
 
 export const listApprovedReviews = async () => {
-  const rows = await all('SELECT * FROM reviews WHERE approved = 1 ORDER BY created_at DESC, id DESC');
+  const rows = await all('SELECT * FROM reviews WHERE approved = TRUE ORDER BY created_at DESC, id DESC');
   return rows.map(mapReview);
 };
 
 export const createReview = async ({ guestName, rating, category, comment, approved = true }) => {
   const timestamp = now();
-  const result = await run(
+  const inserted = await get(
     `INSERT INTO reviews (guest_name, rating, category, comment, approved, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [String(guestName).trim(), Number(rating), category, comment, approved ? 1 : 0, timestamp, timestamp]
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
+     RETURNING *`,
+    [String(guestName).trim(), Number(rating), category, comment, Boolean(approved), timestamp, timestamp]
   );
-  return mapReview(await get('SELECT * FROM reviews WHERE id = ?', [result.lastInsertRowid]));
+  return mapReview(inserted);
 };
 
 export const countReviews = async () => {
-  const row = await get('SELECT COUNT(*) AS count FROM reviews');
+  const row = await get('SELECT COUNT(*)::int AS count FROM reviews');
   return Number(row?.count || 0);
 };
 

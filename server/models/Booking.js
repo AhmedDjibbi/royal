@@ -1,4 +1,4 @@
-import { all, get, run, toId, withTransaction } from '../config/db.js';
+import { all, get, run, isUniqueError, toId, withTransaction } from '../config/db.js';
 
 const now = () => new Date().toISOString();
 
@@ -48,7 +48,7 @@ const joinedSelect = `
 export const listBookingsByRoom = async (roomValue) => {
   const roomId = toId(roomValue);
   if (!roomId) return [];
-  const rows = await all('SELECT * FROM bookings WHERE room_id = ? ORDER BY created_at DESC', [roomId]);
+  const rows = await all('SELECT * FROM bookings WHERE room_id = $1 ORDER BY created_at DESC', [roomId]);
   return rows.map((row) => mapBooking(row));
 };
 
@@ -60,7 +60,7 @@ export const listAllBookings = async () => {
 export const listBookingsForUser = async (userValue) => {
   const userId = toId(userValue);
   if (!userId) return [];
-  const rows = await all(`${joinedSelect} WHERE b.user_id = ? ORDER BY b.created_at DESC`, [userId]);
+  const rows = await all(`${joinedSelect} WHERE b.user_id = $1 ORDER BY b.created_at DESC`, [userId]);
   return rows.map((row) => mapBooking(row, { joinedRoom: true }));
 };
 
@@ -69,7 +69,7 @@ export const findConflictingBookings = async (roomValue, startIso, endIso) => {
   if (!roomId) return [];
   const rows = await all(
     `SELECT * FROM bookings
-     WHERE room_id = ? AND status != 'Cancelled' AND check_in < ? AND check_out > ?`,
+     WHERE room_id = $1 AND status != 'Cancelled' AND check_in < $2 AND check_out > $3`,
     [roomId, endIso, startIso]
   );
   return rows.map((row) => mapBooking(row));
@@ -86,30 +86,51 @@ export const createBookingWithNights = async ({
   totalAmount,
   nightKeys
 }) => {
+  const room = toId(roomId);
   const timestamp = now();
   try {
     return await withTransaction(async (tx) => {
-      const insertBooking = await tx.execute({
-        sql: `INSERT INTO bookings
-              (room_id, user_id, status, guest_name, check_in, check_out, guests_count, addons, total_amount, created_at, updated_at)
-              VALUES (?, ?, 'Confirmed', ?, ?, ?, ?, ?, ?, ?, ?)`,
-        args: [
-          toId(roomId), toId(userId), guestName, checkIn, checkOut,
+      // Serialize reservations for the same room type so overlap checks and
+      // nightly locks stay consistent under concurrent requests.
+      const lockedRoom = await tx.get('SELECT id FROM rooms WHERE id = $1 FOR UPDATE', [room]);
+      if (!lockedRoom) {
+        const error = new Error('Room not found.');
+        error.code = 'ROOM_NOT_FOUND';
+        throw error;
+      }
+
+      const conflict = await tx.get(
+        `SELECT id FROM bookings
+         WHERE room_id = $1 AND status != 'Cancelled' AND check_in < $2 AND check_out > $3
+         LIMIT 1`,
+        [room, checkOut, checkIn]
+      );
+      if (conflict) {
+        const error = new Error('Room is already reserved for part of those dates.');
+        error.isBookingConflict = true;
+        throw error;
+      }
+
+      const inserted = await tx.get(
+        `INSERT INTO bookings
+         (room_id, user_id, status, guest_name, check_in, check_out, guests_count, addons, total_amount, created_at, updated_at)
+         VALUES ($1, $2, 'Confirmed', $3, $4, $5, $6, $7, $8, $9, $10)
+         RETURNING *`,
+        [
+          room, toId(userId), guestName, checkIn, checkOut,
           Number(guestsCount), JSON.stringify(addons), Number(totalAmount), timestamp, timestamp
         ]
-      });
-      const bookingId = Number(insertBooking.lastInsertRowid);
+      );
       for (const night of nightKeys) {
-        await tx.execute({
-          sql: 'INSERT INTO room_nights (room_id, night, booking_id, created_at) VALUES (?, ?, ?, ?)',
-          args: [toId(roomId), night, bookingId, timestamp]
-        });
+        await tx.run(
+          'INSERT INTO room_nights (room_id, night, booking_id, created_at) VALUES ($1, $2, $3, $4)',
+          [room, night, inserted.id, timestamp]
+        );
       }
-      const row = await tx.execute({ sql: 'SELECT * FROM bookings WHERE id = ?', args: [bookingId] });
-      return mapBooking({ ...row.rows[0] });
+      return mapBooking(inserted);
     });
   } catch (error) {
-    if (error?.code && String(error.code).includes('SQLITE_CONSTRAINT')) {
+    if (isUniqueError(error)) {
       error.isNightConflict = true;
     }
     throw error;
@@ -119,26 +140,25 @@ export const createBookingWithNights = async ({
 export const cancelBookingRecord = async (value, { userId, isAdmin = false } = {}) => {
   const bookingId = toId(value);
   if (!bookingId) return { status: 'not_found' };
-  const booking = await get('SELECT * FROM bookings WHERE id = ?', [bookingId]);
-  if (!booking) return { status: 'not_found' };
-  if (!isAdmin && Number(booking.user_id) !== Number(userId)) return { status: 'not_found' };
-  if (booking.status === 'Cancelled') return { status: 'already_cancelled' };
-  if (!isAdmin && new Date(booking.check_in).getTime() <= Date.now()) return { status: 'started' };
 
-  await withTransaction(async (tx) => {
-    await tx.execute({
-      sql: "UPDATE bookings SET status = 'Cancelled', updated_at = ? WHERE id = ?",
-      args: [now(), bookingId]
-    });
-    await tx.execute({ sql: 'DELETE FROM room_nights WHERE booking_id = ?', args: [bookingId] });
+  return withTransaction(async (tx) => {
+    const booking = await tx.get('SELECT * FROM bookings WHERE id = $1 FOR UPDATE', [bookingId]);
+    if (!booking) return { status: 'not_found' };
+    if (!isAdmin && Number(booking.user_id) !== Number(userId)) return { status: 'not_found' };
+    if (booking.status === 'Cancelled') return { status: 'already_cancelled' };
+    if (!isAdmin && new Date(booking.check_in).getTime() <= Date.now()) return { status: 'started' };
+
+    const updated = await tx.get(
+      "UPDATE bookings SET status = 'Cancelled', updated_at = $1 WHERE id = $2 RETURNING *",
+      [now(), bookingId]
+    );
+    await tx.run('DELETE FROM room_nights WHERE booking_id = $1', [bookingId]);
+    return { status: 'cancelled', booking: mapBooking(updated) };
   });
-
-  const updated = await get('SELECT * FROM bookings WHERE id = ?', [bookingId]);
-  return { status: 'cancelled', booking: mapBooking(updated) };
 };
 
 export const countBookings = async () => {
-  const row = await get('SELECT COUNT(*) AS count FROM bookings');
+  const row = await get('SELECT COUNT(*)::int AS count FROM bookings');
   return Number(row?.count || 0);
 };
 

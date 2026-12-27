@@ -22,7 +22,7 @@ export const getRooms = async (req, res) => {
       return res.status(200).json({ source: 'In-Memory Cache', data });
     }
 
-    // 2. Cache Miss - Query SQLite
+    // 2. Cache Miss - Query PostgreSQL
     const rooms = await listRooms();
 
     // Attach booking dates dynamically to each room for easy client reading
@@ -42,7 +42,7 @@ export const getRooms = async (req, res) => {
       delete safeRoom.bookings;
       return safeRoom;
     });
-    return res.status(200).json({ source: 'SQLite Database', data });
+    return res.status(200).json({ source: 'PostgreSQL Database', data });
   } catch (error) {
     return sendServerError(res, 'Error retrieving rooms catalog.', error);
   }

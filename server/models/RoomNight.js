@@ -22,13 +22,16 @@ export const syncRoomNights = async () => {
     }
   }
 
+  const timestamp = new Date().toISOString();
   await withTransaction(async (tx) => {
-    await tx.execute('DELETE FROM room_nights');
+    await tx.run('DELETE FROM room_nights');
     for (const lock of locks.values()) {
-      await tx.execute({
-        sql: 'INSERT OR IGNORE INTO room_nights (room_id, night, booking_id) VALUES (?, ?, ?)',
-        args: [lock.roomId, lock.night, lock.bookingId]
-      });
+      await tx.run(
+        `INSERT INTO room_nights (room_id, night, booking_id, created_at)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (room_id, night) DO NOTHING`,
+        [lock.roomId, lock.night, lock.bookingId, timestamp]
+      );
     }
   });
 
@@ -36,5 +39,5 @@ export const syncRoomNights = async () => {
 };
 
 export const deleteNightsByBooking = async (bookingValue) => {
-  await run('DELETE FROM room_nights WHERE booking_id = ?', [bookingValue]);
+  await run('DELETE FROM room_nights WHERE booking_id = $1', [bookingValue]);
 };

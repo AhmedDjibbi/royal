@@ -2,7 +2,7 @@
 import bcrypt from 'bcryptjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { initDb, closeDb, databaseUrl } from './config/db.js';
+import { initDb, closeDb, describeDatabase, withAdvisoryTransaction } from './config/db.js';
 import { insertRoom, countRooms, clearRooms } from './models/Room.js';
 import { createBookingWithNights, clearBookings } from './models/Booking.js';
 import { insertRestaurant, clearRestaurants } from './models/Restaurant.js';
@@ -421,10 +421,9 @@ const sampleReclamations = [
   }
 ];
 
-export async function seedSampleData({ force = false, provisionAdmin = true, quiet = false } = {}) {
-  const log = quiet ? () => {} : console.log;
-  const warn = quiet ? () => {} : console.warn;
+const SEED_LOCK_KEY = 724202;
 
+const runSeed = async ({ force, provisionAdmin, log, warn }) => {
   if (provisionAdmin) {
     const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
     const adminPassword = process.env.ADMIN_PASSWORD;
@@ -552,11 +551,18 @@ export async function seedSampleData({ force = false, provisionAdmin = true, qui
   log(`Seeded ${sampleReclamations.length} reclamation tickets.`);
 
   return true;
+};
+
+export async function seedSampleData({ force = false, provisionAdmin = true, quiet = false } = {}) {
+  const log = quiet ? () => {} : console.log;
+  const warn = quiet ? () => {} : console.warn;
+  // Serialize initialization across serverless instances and seed atomically.
+  return withAdvisoryTransaction(SEED_LOCK_KEY, () => runSeed({ force, provisionAdmin, log, warn }));
 }
 
 export async function seedDatabase() {
   try {
-    console.log(`Connecting to SQLite database: ${databaseUrl}`);
+    console.log(`Connecting to PostgreSQL database: ${describeDatabase()}`);
     await initDb();
     console.log('Connected successfully!');
 
@@ -568,7 +574,7 @@ export async function seedDatabase() {
     process.exitCode = 1;
   } finally {
     await closeDb();
-    console.log('SQLite connection closed.');
+    console.log('PostgreSQL connection closed.');
   }
 }
 

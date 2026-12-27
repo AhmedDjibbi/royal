@@ -54,7 +54,7 @@ export const createBooking = async (req, res) => {
       return res.status(400).json({ message: 'This room is already reserved for the chosen dates. Please choose another date range.' });
     }
 
-    // 2. Perform atomic write to SQLite (booking + nightly locks)
+    // 2. Perform atomic write to PostgreSQL (booking + nightly locks)
     let newBooking;
     try {
       newBooking = await createBookingWithNights({
@@ -69,7 +69,7 @@ export const createBooking = async (req, res) => {
         nightKeys: buildNightKeys(utcStart, nights)
       });
     } catch (error) {
-      if (isUniqueError(error)) {
+      if (isUniqueError(error) || error?.isBookingConflict) {
         return res.status(409).json({ message: 'This room was just reserved for part of those dates. Please choose another date range.' });
       }
       throw error;

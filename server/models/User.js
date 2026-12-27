@@ -1,4 +1,4 @@
-import { get, run, toId } from '../config/db.js';
+import { get, toId } from '../config/db.js';
 
 const mapUser = (row) => {
   if (!row) return null;
@@ -22,7 +22,7 @@ export const findUserById = async (value) => {
   const id = toId(value);
   if (!id) return null;
   return mapUser(await get(
-    'SELECT id, name, username, room_number, email, role, created_at, updated_at FROM users WHERE id = ?',
+    'SELECT id, name, username, room_number, email, role, created_at, updated_at FROM users WHERE id = $1',
     [id]
   ));
 };
@@ -30,7 +30,7 @@ export const findUserById = async (value) => {
 export const findGuestByUsername = async (username) => {
   if (!username) return null;
   return mapUser(await get(
-    "SELECT id, name, username, room_number, email, role, created_at, updated_at FROM users WHERE lower(username) = ? AND role = 'guest'",
+    "SELECT id, name, username, room_number, email, role, created_at, updated_at FROM users WHERE lower(username) = $1 AND role = 'guest'",
     [String(username).trim().toLowerCase()]
   ));
 };
@@ -38,36 +38,39 @@ export const findGuestByUsername = async (username) => {
 export const findAdminByEmail = async (email) => {
   if (!email) return null;
   return mapUser(await get(
-    'SELECT id, name, username, room_number, email, password_hash, role, created_at, updated_at FROM users WHERE lower(email) = ?',
+    'SELECT id, name, username, room_number, email, password_hash, role, created_at, updated_at FROM users WHERE lower(email) = $1',
     [String(email).trim().toLowerCase()]
   ));
 };
 
 export const createGuestUser = async ({ name, username, roomNumber }) => {
   const timestamp = now();
-  const result = await run(
+  const inserted = await get(
     `INSERT INTO users (name, username, room_number, email, password_hash, role, created_at, updated_at)
-     VALUES (?, ?, ?, NULL, NULL, 'guest', ?, ?)`,
+     VALUES ($1, $2, $3, NULL, NULL, 'guest', $4, $5)
+     RETURNING id`,
     [String(name).trim(), String(username).trim().toLowerCase(), roomNumber, timestamp, timestamp]
   );
-  return findUserById(result.lastInsertRowid);
+  return findUserById(inserted.id);
 };
 
 export const updateGuestUser = async (id, { name, roomNumber }) => {
   const userId = toId(id);
   if (!userId) return null;
-  await run('UPDATE users SET name = ?, room_number = ?, updated_at = ? WHERE id = ?', [
-    String(name).trim(), roomNumber, now(), userId
-  ]);
-  return findUserById(userId);
+  const updated = await get(
+    'UPDATE users SET name = $1, room_number = $2, updated_at = $3 WHERE id = $4 RETURNING id',
+    [String(name).trim(), roomNumber, now(), userId]
+  );
+  return updated ? findUserById(updated.id) : null;
 };
 
 export const createAdminUser = async ({ name, email, passwordHash }) => {
   const timestamp = now();
-  const result = await run(
+  const inserted = await get(
     `INSERT INTO users (name, username, room_number, email, password_hash, role, created_at, updated_at)
-     VALUES (?, NULL, NULL, ?, ?, 'admin', ?, ?)`,
+     VALUES ($1, NULL, NULL, $2, $3, 'admin', $4, $5)
+     RETURNING id`,
     [String(name).trim(), String(email).trim().toLowerCase(), passwordHash, timestamp, timestamp]
   );
-  return findUserById(result.lastInsertRowid);
+  return findUserById(inserted.id);
 };

@@ -1,4 +1,21 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: royal
+      POSTGRES_PASSWORD: royal_local_password
+      POSTGRES_DB: royal_thalassa
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U royal -d royal_thalassa"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: always
+
   client:
     build:
       context: .
@@ -18,7 +35,7 @@ services:
       dockerfile: Dockerfile
     environment:
       PORT: 5000
-      SQLITE_PATH=/app/data/royal-thalassa.db
+      DATABASE_URL: postgresql://royal:royal_local_password@postgres:5432/royal_thalassa
       NODE_ENV: production
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the root .env file}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
@@ -26,9 +43,10 @@ services:
       ADMIN_NAME: ${ADMIN_NAME:-Hotel Administrator}
       CLIENT_ORIGINS: ${CLIENT_ORIGINS:-http://localhost,http://127.0.0.1}
     command: sh -c "node seed.js && npm start"
-    volumes:
-      - sqlite_data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
     restart: always
 
 volumes:
-  sqlite_data:
+  postgres_data:

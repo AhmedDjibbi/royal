@@ -33,8 +33,8 @@ export const requireAuth = async (req, res, next) => {
     });
     let user = await findUserById(payload.sub);
 
-    // Vercel's local SQLite file is per warm instance. Re-create a signed-in
-    // guest from signed token claims when a request lands on another instance.
+    // If a guest user row is missing (for example after a database reset),
+    // re-create it from the signed token claims so active sessions recover.
     if (!user && payload.role === 'guest' && payload.username) {
       user = await findGuestByUsername(payload.username);
       if (!user && payload.name && Number.isInteger(Number(payload.roomNumber))) {

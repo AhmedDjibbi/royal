@@ -9,37 +9,45 @@ A responsive resort discovery and booking experience for Royal Thalassa Monastir
 3. From the project root, run `docker compose up --build`.
 4. Open `http://localhost`. The API status page is available at `http://localhost/api/status`.
 
-Nginx proxies `/api` requests to the backend on the private Docker network. The backend uses SQLite through `@libsql/client`, with no separate database server to run. Database records persist in the `sqlite_data` volume at `/app/data/royal-thalassa.db`; the startup seed only initializes an empty database. Do not commit `.env` or use example credentials in a real deployment.
+Nginx proxies `/api` requests to the backend on the private Docker network. The backend uses PostgreSQL 16 (`pg`) and connects to the bundled `postgres` service; records persist in the `postgres_data` volume. The startup seed initializes an empty database and is safe to run on every start. Do not commit `.env` or use example credentials in a real deployment.
 
 The first seed run provisions an administrator only when `ADMIN_EMAIL` and `ADMIN_PASSWORD` are configured. Changing environment values later does not reset an existing admin password.
 
-## Deploy to Vercel (multi-service)
+## Deploy to Vercel with Neon Postgres
 
-The root `vercel.json` defines two services: `app` (Vite at `/`) and `server` (Express, publicly routed under `/api/*`). The API receives the original `/api/...` path, which matches its Express mounts. The browser uses the same-origin `/api` base; no frontend build-time API hostname is needed. The API is a Vercel Function and initializes SQLite lazily per warm instance.
+The root `vercel.json` defines two services: `app` (Vite at `/`) and `server` (Express, publicly routed under `/api/*`). The API receives the original `/api/...` path, which matches its Express mounts. The browser uses the same-origin `/api` base; no frontend build-time API hostname is needed.
 
-The API uses the same local SQLite implementation on Vercel, writing to a file in `/tmp` (or `SQLITE_PATH` if you set it). Configure these environment variables in Vercel Project Settings for every environment you deploy:
+Vercel Functions do not have persistent local disk storage, so production data is stored in a Neon Postgres database provisioned through the Vercel Marketplace:
 
-- `SQLITE_PATH`: optional path for the SQLite file. Locally this defaults to `server/data/royal-thalassa.db`; on Vercel it defaults to `/tmp/royal-thalassa.db`.
-- `JWT_SECRET`: a private random secret of at least 32 characters.
-- `ADMIN_EMAIL` and `ADMIN_PASSWORD`: administrator credentials; use a unique password. On Vercel the administrator is provisioned automatically during cold-start initialization when these are set.
-- `ADMIN_NAME`: optional administrator display name.
+1. Import or open the project in Vercel.
+2. In the project dashboard, open **Storage**, choose **Create Database**, and select **Neon** (Postgres) from the Marketplace.
+3. Create the database and connect it to this project for the environments you deploy (Production, Preview, and Development as needed). Vercel injects the connection variables into the project, typically `DATABASE_URL` along with granular `PG*` and unpooled variables.
+4. Add the application environment variables in **Project Settings → Environment Variables**:
+   - `JWT_SECRET`: a private random secret of at least 32 characters.
+   - `ADMIN_EMAIL` and `ADMIN_PASSWORD`: administrator credentials; use a unique password of 10–72 characters. The administrator is provisioned automatically during API initialization when these are set and no matching admin exists.
+   - `ADMIN_NAME`: optional administrator display name.
+   - `CLIENT_ORIGINS`: optional comma-separated allowed browser origins if the frontend is served from a different origin.
+5. Redeploy after connecting the database and saving the variables.
 
-Vercel Functions do not provide persistent local disk storage. On a cold start the API creates its `/tmp` SQLite database, seeds the sample hotel records automatically, and rebuilds nightly room locks. Warm instances keep their data, and guest sessions recover from signed token claims if a request lands on an instance that does not have the user row yet. However, data (including reservations, reviews, and complaints) will not persist across cold starts or across instances. For persistent records use Docker Compose or a machine/container with a persistent disk. The API cache is in-memory per instance; Redis is not required.
+The API reads `DATABASE_URL` first and also falls back through `POSTGRES_URL`, `DATABASE_URL_UNPOOLED`, `POSTGRES_URL_NON_POOLING`, and the granular `PGHOST`/`PGUSER`/`PGDATABASE`/`PGPASSWORD`/`PGPORT`/`PGSSLMODE` (or `POSTGRES_*`) variables injected by the Neon integration. SSL is enabled automatically for remote hosts.
 
-For local Vercel-style routing, install the Vercel CLI and run `vercel dev` from the repository root. Add no binding variable manually: the frontend is a static Vite build and calls `/api` through the public same-domain rewrite, rather than making a server-side call to another service. The Vercel services model does not need an internal service binding for this browser-to-API path.
+On the first API request, the server lazily creates any missing tables (serialized with a PostgreSQL advisory lock) and seeds sample hotel records into an empty database (serialized and atomic). Existing records are left untouched on later cold starts, and reservations, reviews, complaints, and guest accounts persist across cold starts and across serverless instances. The API cache is in-memory per instance; Redis is not required.
+
+For local Vercel-style routing, install the Vercel CLI and run `vercel dev` from the repository root. To use the linked Neon database locally, run `vercel env pull server/.env` from the repository root or paste its `DATABASE_URL` into `server/.env`. The frontend is a static Vite build and calls `/api` through the public same-domain rewrite, rather than making a server-side call to another service.
 
 ## Run locally
 
-Requirements: Node.js 20+. No separate database server is needed.
+Requirements: Node.js 20+ and PostgreSQL 14+ (local, Docker, or Neon).
 
-1. Copy `server/.env.example` to `server/.env`; set a unique `JWT_SECRET`. Add `ADMIN_EMAIL` and `ADMIN_PASSWORD` if you need an admin account. Never commit this file.
-2. In `server`, run `npm install`, then `npm run seed` once to initialize sample records and provision the configured administrator. Start the API with `npm start`.
-3. In the project root, run `npm install` and `npm run dev`.
-4. Open the Vite URL printed in the terminal. Vite proxies `/api` to `http://localhost:5000`.
+1. Start PostgreSQL. With Docker Compose, run `docker compose up -d postgres` from the project root; this exposes `royal_thalassa` on `localhost:5432` with user `royal` and password `royal_local_password`. Any other PostgreSQL connection string works too.
+2. Copy `server/.env.example` to `server/.env` and set a unique `JWT_SECRET`. Update `DATABASE_URL` if you are not using the Compose database. Add `ADMIN_EMAIL` and `ADMIN_PASSWORD` if you need an admin account. Never commit this file.
+3. In `server`, run `npm install`, then `npm run seed` once to initialize the schema and sample records (and provision the configured administrator). Start the API with `npm start`.
+4. In the project root, run `npm install` and `npm run dev`.
+5. Open the Vite URL printed in the terminal. Vite proxies `/api` to `http://localhost:5000`.
 
-The server reads `SQLITE_PATH`, `PORT`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `CLIENT_ORIGINS`. By default it creates a local SQLite file at `server/data/royal-thalassa.db`. The API cache is in-memory and requires no Redis service.
+The server reads `DATABASE_URL` (or the `PG*`/`POSTGRES_*` variables), `PORT`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `CLIENT_ORIGINS`. The API cache is in-memory and requires no Redis service.
 
-To intentionally replace sample collections, run `npm run seed -- --force` from `server`. **This deletes existing sample data and reservations.**
+To intentionally replace sample data, run `npm run seed -- --force` from `server`. **This deletes existing bookings, dining reservations, events, reviews, complaints, and room/restaurant catalog data, then re-seeds the samples.**
 
 ## Quality checks
 
@@ -47,6 +55,6 @@ From the project root, run `npm run build`, `npm run lint`, and `npm test`. The 
 
 ## Security and production notes
 
-Guest accounts use 12-hour signed tokens stored in the browser session. A guest signs in with their name and room number (101 to 399); the API creates the guest account automatically on first use, so there is no public registration form or guest password. Administrators are provisioned from server environment variables. Admin authorization is enforced by the API, not by client navigation. Use a strong private signing secret and configure `CLIENT_ORIGINS` for cross-origin deployments. Nightly room inventory uses unique SQLite room-night locks; local/container startup rebuilds these from active bookings and removes abandoned locks.
+Guest accounts use 12-hour signed tokens stored in the browser session. A guest signs in with their name and room number (101 to 399); the API creates the guest account automatically on first use, so there is no public registration form or guest password. Administrators are provisioned from server environment variables. Admin authorization is enforced by the API, not by client navigation. Use a strong private signing secret and configure `CLIENT_ORIGINS` for cross-origin deployments. Nightly room inventory uses PostgreSQL unique room-night locks and row locks during booking writes; local/container startup rebuilds locks from active bookings. Booking overlap checks and nightly locks are transactionally enforced to prevent double booking.
 
 This is not a payment system and does not yet include password reset, email verification, or online payment processing. Add those workflows and complete a security review before using real customer data or accepting payments. Offline browser data is a convenience preview and does not support authenticated reservations or server synchronization.
