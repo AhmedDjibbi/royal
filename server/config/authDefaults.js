@@ -5,7 +5,7 @@
 
 export const DEFAULT_JWT_SECRET = 'ZKyt9-q1_UIrsmKWHlHF5KetxW6ilVCiSedcWEHE1cDMFwGprinnwKFQPEmCfpJf';
 export const DEFAULT_ADMIN_EMAIL = 'admin@royalthalassa.local';
-export const DEFAULT_ADMIN_PASSWORD = '1nqTyFSoULtX9OhOjXHt47Jk';
+export const DEFAULT_ADMIN_PASSWORD = 'admin12345';
 export const DEFAULT_ADMIN_NAME = 'Hotel Administrator';
 
 export const resolveJwtSecret = () => {
