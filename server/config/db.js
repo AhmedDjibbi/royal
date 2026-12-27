@@ -8,34 +8,18 @@ dotenv.config();
 
 const serverDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-const remoteUrl = (process.env.TURSO_DATABASE_URL || process.env.LIBSQL_URL || '').trim();
-const genericDatabaseUrl = (process.env.DATABASE_URL || '').trim();
-const resolvedRemoteUrl = remoteUrl || (/^(libsql|https?):\/\//i.test(genericDatabaseUrl) ? genericDatabaseUrl : '');
-const remoteToken = process.env.TURSO_AUTH_TOKEN || process.env.LIBSQL_AUTH_TOKEN || undefined;
+const configuredPath = (process.env.SQLITE_PATH || process.env.SQLITE_DATABASE_PATH || '').trim();
+const localPath = configuredPath
+  ? path.resolve(serverDir, configuredPath)
+  : process.env.VERCEL
+    ? '/tmp/royal-thalassa.db'
+    : path.join(serverDir, 'data', 'royal-thalassa.db');
 
-let url;
-let authToken;
-
-if (resolvedRemoteUrl) {
-  url = resolvedRemoteUrl;
-  authToken = remoteToken;
-} else {
-  if (process.env.VERCEL) {
-    console.warn('⚠️  TURSO_DATABASE_URL is not configured; using ephemeral /tmp SQLite storage on Vercel.');
-  }
-  const configuredPath = (process.env.SQLITE_PATH || process.env.SQLITE_DATABASE_PATH || '').trim();
-  const localPath = configuredPath
-    ? path.resolve(serverDir, configuredPath)
-    : process.env.VERCEL
-      ? '/tmp/royal-thalassa.db'
-      : path.join(serverDir, 'data', 'royal-thalassa.db');
-
-  if (!process.env.VERCEL) fs.mkdirSync(path.dirname(localPath), { recursive: true });
-  url = pathToFileURL(localPath).href;
-}
+fs.mkdirSync(path.dirname(localPath), { recursive: true });
+const url = pathToFileURL(localPath).href;
 
 export const databaseUrl = url;
-export const db = createClient({ url, authToken });
+export const db = createClient({ url });
 
 const normalizeArgs = (args = []) => args.map((value) => {
   if (value === undefined) return null;
@@ -242,7 +226,7 @@ export const closeDb = async () => {
 
 const connectDB = async () => {
   await initDb();
-  console.log(`🏛️  SQLite Database Connected: ${resolvedRemoteUrl ? 'Turso (remote)' : url.replace(/^file:.*\//, 'file:…/')}`);
+  console.log(`🏛️  Local SQLite Database Connected: ${url.replace(/^file:.*\//, 'file:…/')}`);
   return db;
 };
 
