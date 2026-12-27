@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { initDb, closeDb, describeDatabase, withAdvisoryTransaction } from './config/db.js';
+import { resolveAdminCredentials } from './config/authDefaults.js';
 import { insertRoom, countRooms, clearRooms } from './models/Room.js';
 import { createBookingWithNights, clearBookings } from './models/Booking.js';
 import { insertRestaurant, clearRestaurants } from './models/Restaurant.js';
@@ -423,28 +424,23 @@ const sampleReclamations = [
 
 const SEED_LOCK_KEY = 724202;
 
-const runSeed = async ({ force, provisionAdmin, log, warn }) => {
+const runSeed = async ({ force, provisionAdmin, log }) => {
   if (provisionAdmin) {
-    const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-    const adminPassword = process.env.ADMIN_PASSWORD;
-    if (adminEmail && adminPassword) {
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail)) {
-        throw new Error('ADMIN_EMAIL must be a valid email address.');
-      }
-      if (adminPassword.length < 10 || Buffer.byteLength(adminPassword, 'utf8') > 72 || adminPassword.startsWith('replace-')) {
-        throw new Error('Set a unique ADMIN_PASSWORD containing 10 to 72 characters.');
-      }
-      const existingAdmin = await findAdminByEmail(adminEmail);
-      if (!existingAdmin) {
-        await createAdminUser({
-          name: process.env.ADMIN_NAME || 'Hotel Administrator',
-          email: adminEmail,
-          passwordHash: await bcrypt.hash(adminPassword, 12)
-        });
-        log(`Administrator account provisioned for ${adminEmail}.`);
-      }
-    } else {
-      warn('ADMIN_EMAIL/ADMIN_PASSWORD are not configured; no administrator account was provisioned.');
+    const { email: adminEmail, password: adminPassword, name: adminName } = resolveAdminCredentials();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail)) {
+      throw new Error('ADMIN_EMAIL must be a valid email address.');
+    }
+    if (adminPassword.length < 10 || Buffer.byteLength(adminPassword, 'utf8') > 72 || adminPassword.startsWith('replace-')) {
+      throw new Error('Set a unique ADMIN_PASSWORD containing 10 to 72 characters.');
+    }
+    const existingAdmin = await findAdminByEmail(adminEmail);
+    if (!existingAdmin) {
+      await createAdminUser({
+        name: adminName,
+        email: adminEmail,
+        passwordHash: await bcrypt.hash(adminPassword, 12)
+      });
+      log(`Administrator account provisioned for ${adminEmail}.`);
     }
   }
 
@@ -555,9 +551,8 @@ const runSeed = async ({ force, provisionAdmin, log, warn }) => {
 
 export async function seedSampleData({ force = false, provisionAdmin = true, quiet = false } = {}) {
   const log = quiet ? () => {} : console.log;
-  const warn = quiet ? () => {} : console.warn;
   // Serialize initialization across serverless instances and seed atomically.
-  return withAdvisoryTransaction(SEED_LOCK_KEY, () => runSeed({ force, provisionAdmin, log, warn }));
+  return withAdvisoryTransaction(SEED_LOCK_KEY, () => runSeed({ force, provisionAdmin, log }));
 }
 
 export async function seedDatabase() {

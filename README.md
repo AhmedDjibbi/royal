@@ -22,9 +22,9 @@ Vercel Functions do not have persistent local disk storage, so production data i
 1. Import or open the project in Vercel.
 2. In the project dashboard, open **Storage**, choose **Create Database**, and select **Neon** (Postgres) from the Marketplace.
 3. Create the database and connect it to this project for the environments you deploy (Production, Preview, and Development as needed). Vercel injects the connection variables into the project, typically `DATABASE_URL` along with granular `PG*` and unpooled variables.
-4. Add the application environment variables in **Project Settings → Environment Variables**:
+4. Application environment variables in **Project Settings → Environment Variables** are optional because working defaults for `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `ADMIN_NAME` are provided in `server/config/authDefaults.js`. For a real deployment, override them:
    - `JWT_SECRET`: a private random secret of at least 32 characters.
-   - `ADMIN_EMAIL` and `ADMIN_PASSWORD`: administrator credentials; use a unique password of 10–72 characters. The administrator is provisioned automatically during API initialization when these are set and no matching admin exists.
+   - `ADMIN_EMAIL` and `ADMIN_PASSWORD`: administrator credentials; use a unique password of 10–72 characters. The administrator is provisioned automatically during API initialization when no matching admin exists.
    - `ADMIN_NAME`: optional administrator display name.
    - `CLIENT_ORIGINS`: optional comma-separated allowed browser origins if the frontend is served from a different origin.
 5. Redeploy after connecting the database and saving the variables.
@@ -40,7 +40,7 @@ For local Vercel-style routing, install the Vercel CLI and run `vercel dev` from
 Requirements: Node.js 20+ and PostgreSQL 14+ (local, Docker, or Neon).
 
 1. Start PostgreSQL. With Docker Compose, run `docker compose up -d postgres` from the project root; this exposes `royal_thalassa` on `localhost:5432` with user `royal` and password `royal_local_password`. Any other PostgreSQL connection string works too.
-2. Copy `server/.env.example` to `server/.env` and set a unique `JWT_SECRET`. Update `DATABASE_URL` if you are not using the Compose database. Add `ADMIN_EMAIL` and `ADMIN_PASSWORD` if you need an admin account. Never commit this file.
+2. Copy `server/.env.example` to `server/.env` and set `DATABASE_URL`. `JWT_SECRET` and admin variables are optional overrides; defaults live in `server/config/authDefaults.js`. Never commit `server/.env`.
 3. In `server`, run `npm install`, then `npm run seed` once to initialize the schema and sample records (and provision the configured administrator). Start the API with `npm start`.
 4. In the project root, run `npm install` and `npm run dev`.
 5. Open the Vite URL printed in the terminal. Vite proxies `/api` to `http://localhost:5000`.
@@ -55,6 +55,6 @@ From the project root, run `npm run build`, `npm run lint`, and `npm test`. The 
 
 ## Security and production notes
 
-Guest accounts use 12-hour signed tokens stored in the browser session. A guest signs in with their name and room number (101 to 399); the API creates the guest account automatically on first use, so there is no public registration form or guest password. Administrators are provisioned from server environment variables. Admin authorization is enforced by the API, not by client navigation. Use a strong private signing secret and configure `CLIENT_ORIGINS` for cross-origin deployments. Nightly room inventory uses PostgreSQL unique room-night locks and row locks during booking writes; local/container startup rebuilds locks from active bookings. Booking overlap checks and nightly locks are transactionally enforced to prevent double booking.
+Guest accounts use 12-hour signed tokens stored in the browser session. A guest signs in with their name and room number (101 to 399); the API creates the guest account automatically on first use, so there is no public registration form or guest password. Administrators are provisioned from `server/config/authDefaults.js` or server environment overrides. Admin authorization is enforced by the API, not by client navigation. The hardcoded fallback credentials are visible to anyone with source access, so override `JWT_SECRET`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` with environment variables and configure `CLIENT_ORIGINS` for any public or real deployment. Nightly room inventory uses PostgreSQL unique room-night locks and row locks during booking writes; local/container startup rebuilds locks from active bookings. Booking overlap checks and nightly locks are transactionally enforced to prevent double booking.
 
 This is not a payment system and does not yet include password reset, email verification, or online payment processing. Add those workflows and complete a security review before using real customer data or accepting payments. Offline browser data is a convenience preview and does not support authenticated reservations or server synchronization.

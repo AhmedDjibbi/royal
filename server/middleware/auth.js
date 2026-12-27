@@ -1,14 +1,9 @@
 import jwt from 'jsonwebtoken';
 import { createGuestUser, findAdminByEmail, findGuestByUsername, findUserById } from '../models/User.js';
 import { isUniqueError } from '../config/db.js';
+import { resolveJwtSecret } from '../config/authDefaults.js';
 
-const getSecret = () => {
-  const secret = process.env.JWT_SECRET;
-  if (!secret && process.env.NODE_ENV === 'production') {
-    throw new Error('JWT_SECRET must be configured in production.');
-  }
-  return secret || 'local-development-secret-change-before-deploy-please';
-};
+const getSecret = () => resolveJwtSecret();
 
 export const createAccessToken = (user) => jwt.sign(
   {

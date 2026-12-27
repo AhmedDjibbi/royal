@@ -27,9 +27,6 @@ dotenv.config();
 // 1. Setup Server App
 const app = express();
 const PORT = process.env.PORT || 5000;
-if (process.env.NODE_ENV === 'production' && (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32 || process.env.JWT_SECRET.startsWith('replace-'))) {
-  throw new Error('Set a unique JWT_SECRET of at least 32 characters before starting the API in production.');
-}
 if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
 
 const allowedOrigins = (process.env.CLIENT_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173,http://localhost,http://127.0.0.1')
